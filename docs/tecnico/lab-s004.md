@@ -293,7 +293,10 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 CUDA_VISIBLE_DEVICES= python scripts/train.p
   cola> --from <primera línea>` escribe la cola de lo que falta (las corridas cortadas, como
   `--resume` hasta su `--games`; las que no empezaron, tal cual; lo terminado, afuera). Un timer del
   servidor la arma y la lanza cuando reabre el lab: `scripts/lab/relaunch_queue.sh <cola vieja> <cola
-  nueva>` (también levanta el vigilante y el respaldo), así no hay que editar colas de noche. Ojo:
+  nueva>` (también levanta el vigilante y el respaldo), así no hay que editar colas de noche. El
+  timer tiene que ser un archivo en `/etc/systemd/system` con `Persistent=true` (como
+  `podrida-launch-0805d`): uno transitorio (`systemd-run --on-calendar`) se pierde si el servidor se
+  reinicia (30/11: reinicio a las 14:32, no se relanzó a las 18:25 y hubo que hacerlo a mano). Ojo:
   `--no_launch_after lab` no lanza nada en la última hora antes de un cierre, así que no sirve
   retomar en ventanas de menos de una hora.
 
