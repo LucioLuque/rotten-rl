@@ -43,5 +43,21 @@ repartos por cruce; con 2 jugadores cada cruce se juega una vez): `o20` contra `
 partida, 50,0 %, 7/16 cruces** (empate 50 %); contra la heurística 86,5 % los dos (+41,1 y +41,0 por
 partida). Curvas iguales (win rate, cantos exactos, entropía, varianza explicada); ni siquiera aprende
 más rápido al principio. Entrena 0,80 veces más rápido (3.761 partidas/s por semilla contra 4.727).
-Con 2 jugadores, la información nueva no aporta con la red de 256; falta ver la de 512 (`o20l`) y 7
-jugadores (`o72`).
+Con 2 jugadores, la información nueva no aporta con la red de 256.
+
+**`o20l` (30/11, 2 jugadores, red de 512, 09:57–12:48, 2.354 partidas/s por semilla): tampoco.**
+Torneo con formatos con `m20`, `w20`, `o20` y `o20l` (1000 repartos por cruce, una vez por cruce):
+
+| | diferencia por partida | win rate | cruces ganados |
+|---|---|---|---|
+| `o20l` contra `m20` (512 sin lo nuevo) | −0,39 | 50,0 % | 3/16 |
+| `o20l` contra `w20` | −0,43 | 50,0 % | 2/16 |
+| `o20l` contra `o20` | −0,17 | 49,9 % | 5/16 |
+| `o20` contra `m20` | −0,15 | 49,9 % | 5/16 |
+| `w20` contra `m20` | +0,13 | 49,8 % | 11/16 |
+
+Contra la heurística: `m20` 86,2 %, `w20` 86,5 %, `o20` 86,5 %, `o20l` 86,1 %. El win rate entre ellos
+es 50 % en todos los cruces; en puntos, `o20l` queda apenas abajo (en el borde del umbral de 0,3, con
+error de ~0,4 por cruce). Curvas iguales a las de `m20`. **Con 2 jugadores no es falta de tamaño: la
+información nueva no aporta, ni con 256 ni con 512.** Falta 7 jugadores (`o72`), donde el orden de la
+ronda tiene más para decir (más rivales por baza).
