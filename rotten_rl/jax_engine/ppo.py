@@ -142,6 +142,9 @@ class Config(NamedTuple):
     # biggest array of an update (7 players with formats and 4 seeds do not fit in 24 GB otherwise).
     # The one-hots are exact; the fractions (cards left / h, scores / 228...) keep ~3 digits.
     obs_bf16: bool = False
+    # Extra features in the observation (--obs_extra, needs formats; docs/observation/): card
+    # strength, round totals and the order of the round (jg.obs_size(True, True, True) inputs).
+    obs_extra: bool = False
 
 
 AUX_SEATS = 6                       # other players, by relative position 1..6 (padded)
@@ -241,7 +244,9 @@ def init(key, cfg):
     if cfg.split_policy and (cfg.no_repeat_bid or cfg.formats):
         raise ValueError("split_policy with no_repeat_bid or formats is not implemented")
     k_pi, k_v, key = jax.random.split(key, 3)
-    obs = jg.obs_size(cfg.no_repeat_bid or cfg.formats, cfg.formats)
+    if cfg.obs_extra and not cfg.formats:
+        raise ValueError("obs_extra needs formats")
+    obs = jg.obs_size(cfg.no_repeat_bid or cfg.formats, cfg.formats, cfg.obs_extra)
     policy = (init_split_policy(k_pi, cfg.hidden) if cfg.split_policy
               else init_mlp(k_pi, [obs, *cfg.hidden, jg.NUM_ACTIONS]))
     value = init_mlp(k_v, [obs, *cfg.hidden, 1])
@@ -300,7 +305,7 @@ def _rollout(policy, value, key, cfg, opponent=None, groups=0, seats=1, envs=Non
         key, sub = jax.random.split(key)
         player = states.current
         obs = jax.vmap(lambda s, p: jg.observation(s, p, cfg.no_repeat_bid or cfg.formats,
-                                                   cfg.formats))(states, player)
+                                                   cfg.formats, cfg.obs_extra))(states, player)
         if dt is not None:      # the first matmul would round it anyway; halves the stored batch
             obs = obs.astype(dt)
         elif cfg.obs_bf16:      # stored in bf16 (the matmuls promote it back to float32)
@@ -332,7 +337,7 @@ def _rollout(policy, value, key, cfg, opponent=None, groups=0, seats=1, envs=Non
 
     (states, _, _), traj = jax.lax.scan(body, (states, key, jnp.zeros(B, jnp.int32)), None, length=T)
     if cfg.formats:
-        boot = jnp.stack([mlp(value, jax.vmap(lambda s: jg.observation(s, p, True, True))(states), dt)[:, 0]
+        boot = jnp.stack([mlp(value, jax.vmap(lambda s: jg.observation(s, p, True, True, cfg.obs_extra))(states), dt)[:, 0]
                           for p in range(n)], axis=1)
         traj["boot_value"] = jnp.where(jg.is_terminal(states)[:, None], 0.0, boot)
         traj["envs"] = states

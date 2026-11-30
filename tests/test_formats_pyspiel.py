@@ -1,6 +1,7 @@
 """Match formats in the pyspiel "podrida" game (params "format" and "no_repeat_bid") must match the
 JAX engine move by move (rotten_rl/jax_engine/game.py), including the extended observation the
-networks trained with --formats see (openspiel_game.ext_info_state_tensor)."""
+networks trained with --formats see, plus the extra features of --obs_extra
+(openspiel_game.full_info_state_tensor; the first values are ext_info_state_tensor)."""
 
 import random
 
@@ -39,7 +40,7 @@ def _play_pyspiel(n, fmt, no_repeat, seed):
             continue
         player = state.current_player()
         legal = state.legal_actions()
-        obs = [og.ext_info_state_tensor(state, p) for p in range(n)]
+        obs = [og.full_info_state_tensor(state, p) for p in range(n)]
         action = rng.choice(legal)
         state.apply_action(action)
         snaps.append((player, legal, obs, action, state.rewards()))
@@ -51,7 +52,7 @@ def _play_pyspiel(n, fmt, no_repeat, seed):
 def test_formats_match_jax(n, fmt, no_repeat):
     step = jax.jit(lambda s, a: jg.step(s, a, "relative"))
     legal_mask = jax.jit(jg.legal_mask)
-    observe = jax.jit(jax.vmap(lambda s, p: jg.observation(s, p, True, True), in_axes=(None, 0)))
+    observe = jax.jit(jax.vmap(lambda s, p: jg.observation(s, p, True, True, True), in_axes=(None, 0)))
     for seed in range(2):
         game, orders, snaps = _play_pyspiel(n, fmt, no_repeat, seed)
         st = game.new_initial_state()

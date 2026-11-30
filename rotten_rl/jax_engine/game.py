@@ -29,6 +29,12 @@ game of pyspiel); `format_game` draws the format. The observation adds the forma
 hand size and trump of each, and whether the no-repeat rule is on) only with
 `observation(..., format_info=True)`.
 
+Extra features (docs/observation/, 30/11): with `observation(..., extra=True)` (only after the
+history and the format), EXTRA_SIZE more values: how strong each card of my hand is (higher cards of
+its suit still unseen, and whether it is the highest one left), round totals (bids against cards,
+tricks still needed against tricks left) and the order of the round (the trick of each card played,
+who led each trick).
+
 Not here: `infer_trump_void` (off by default; it did not help) and the hidden hands of the central
 critic.
 """
@@ -51,6 +57,10 @@ OBS_SIZE = 808
 HISTORY_SIZE = MAX_PLAYERS * 2 * 9                # per relative seat, last and second-last bid
 MAX_ROUNDS = 16                                    # rounds of the longest format (formats.py)
 FORMAT_SIZE = MAX_ROUNDS * 9 + 1                   # rounds left (one-hot h 0..7 + no trump), the rule
+MAX_HAND = 7
+# extra: higher unseen /12 and "highest left" per card of my hand (52 + 52), 3 round totals, trick
+# of each card played this round (52 x one-hot 7), relative leader of each trick (7 x one-hot 7)
+EXTRA_SIZE = 52 + 52 + 3 + 52 * MAX_HAND + MAX_HAND * MAX_PLAYERS
 NO_TRUMP = 4                                       # trump "suit" of a round without trump
 
 SUIT_OF = jnp.arange(52) // 13
@@ -81,6 +91,8 @@ class GameState(NamedTuple):
     no_repeat_bid: jnp.ndarray  # bool       the variant: no bidding the same 3 rounds in a row
     round_h: jnp.ndarray      # int[MAX_ROUNDS]   hand size of each round, 0 past the last
     no_trump: jnp.ndarray     # bool[MAX_ROUNDS]  rounds played without trump
+    played_trick: jnp.ndarray  # int[52]     trick (0..h-1) in which each card was played this round, -1
+    leaders: jnp.ndarray      # int[MAX_HAND]  who led each trick of this round, -1 if not started
 
 
 def _round_start(orders, round_h, round_ptr, dealer, n):
@@ -96,8 +108,9 @@ def _round_start(orders, round_h, round_ptr, dealer, n):
     return hands, trump_card, (dealer + 1) % n
 
 
-def obs_size(bid_history=False, format_info=False):
-    return OBS_SIZE + (HISTORY_SIZE if bid_history else 0) + (FORMAT_SIZE if format_info else 0)
+def obs_size(bid_history=False, format_info=False, extra=False):
+    return (OBS_SIZE + (HISTORY_SIZE if bid_history else 0) + (FORMAT_SIZE if format_info else 0)
+            + (EXTRA_SIZE if extra else 0))
 
 
 CLASSIC_H = jnp.concatenate([LADDER, jnp.zeros(MAX_ROUNDS - NUM_ROUNDS, jnp.int32)])
@@ -122,7 +135,8 @@ def new_game(orders, num_players, no_repeat_bid=False, round_h=None, no_trump=No
         trick=jnp.full((n,), -1, jnp.int32), trick_len=jnp.int32(0), tricks_done=jnp.int32(0),
         played_by=jnp.full((52,), -1, jnp.int32), voids=jnp.zeros((n, 4), bool),
         prev_bids=jnp.full((n, 2), -1, jnp.int32), no_repeat_bid=jnp.asarray(no_repeat_bid, bool),
-        round_h=round_h, no_trump=no_trump)
+        round_h=round_h, no_trump=no_trump, played_trick=jnp.full((52,), -1, jnp.int32),
+        leaders=jnp.full((MAX_HAND,), -1, jnp.int32))
 
 
 def random_game(key, num_players, no_repeat_bid=False):
@@ -254,6 +268,8 @@ def step(state, action, reward_scheme="relative"):
         tricks_done=tricks_done,
         tricks_won=tricks_won,
         played_by=state.played_by.at[card].set(p),
+        played_trick=state.played_trick.at[card].set(state.tricks_done),
+        leaders=jnp.where(leading, state.leaders.at[state.tricks_done].set(p), state.leaders),
         current=jnp.where(full, winner, (p + 1) % n).astype(jnp.int32))
 
     # --- the round closes: score, reward, next round (or the end) ---
@@ -274,7 +290,8 @@ def step(state, action, reward_scheme="relative"):
         scores=state.scores + points, lead_suit=jnp.int32(-1),
         trick=jnp.full((n,), -1, jnp.int32), trick_len=jnp.int32(0), tricks_done=jnp.int32(0),
         played_by=jnp.full((52,), -1, jnp.int32), voids=jnp.zeros((n, 4), bool),
-        prev_bids=jnp.stack([state.bids, state.prev_bids[:, 0]], axis=1))
+        prev_bids=jnp.stack([state.bids, state.prev_bids[:, 0]], axis=1),
+        played_trick=jnp.full((52,), -1, jnp.int32), leaders=jnp.full((MAX_HAND,), -1, jnp.int32))
 
     def pick(cond, a, b):
         return jax.tree_util.tree_map(lambda x, y: jnp.where(cond, x, y), a, b)
@@ -286,14 +303,19 @@ def step(state, action, reward_scheme="relative"):
     return new, rewards
 
 
-def observation(state, player, bid_history=False, format_info=False):
+def observation(state, player, bid_history=False, format_info=False, extra=False):
     """float32[808]: the information state of `player`, the same as
     `rotten_rl.openspiel_game.info_state_tensor` (zeros at the end of the match). With
     `bid_history`, followed by HISTORY_SIZE values: for each relative seat, one-hots (none, 0..7) of
     its bid in the previous round and in the one before (for the no_repeat_bid variant). With
     `format_info`, then FORMAT_SIZE values: for the current round and the ones after it (up to
     MAX_ROUNDS, by distance), a one-hot of the hand size (0 = no round) and 1 if without trump; and 1
-    if the no-repeat rule is on. In the 808, round_index is clipped to the 13 slots (a longer format
+    if the no-repeat rule is on. With `extra` (after both), then EXTRA_SIZE values: for each card in
+    my hand, the higher cards of its suit not seen yet (not played, not mine, not the turned trump)
+    / 12, and 1 if none (the highest left); the bids made / h, the tricks still needed by those who
+    bid (sum of max(bid - won, 0)) / h and the tricks left / h; for each card played this round, a
+    one-hot of its trick (0..6); for each trick, a one-hot of who led it (relative; none if not
+    started). In the 808, round_index is clipped to the 13 slots (a longer format
     is told by format_info) and a round without trump has the "no trump" slot of trump on.)"""
     n = state.hands.shape[0]
     h = hand_size(state)
@@ -364,5 +386,19 @@ def observation(state, player, bid_history=False, format_info=False):
         pieces.append(jnp.concatenate([jax.nn.one_hot(h_ahead, 8, dtype=jnp.float32),
                                        nt_ahead[:, None]], 1).reshape(-1))
         pieces.append(state.no_repeat_bid.astype(jnp.float32)[None])
+    if extra:
+        known = played | my_hand
+        known = known.at[state.trump_card].set(known[state.trump_card] | has_trump)
+        higher = ((SUIT_OF[None, :] == SUIT_OF[:, None]) & (RANK_OF[None, :] > RANK_OF[:, None])
+                  & ~known[None, :]).sum(axis=1)                             # [52] by card
+        pieces += [jnp.where(my_hand, higher / 12.0, 0.0),
+                   (my_hand & (higher == 0)).astype(jnp.float32)]
+        bid = state.bids >= 0
+        need = jnp.where(bid, jnp.maximum(state.bids - state.tricks_won, 0), 0).sum()
+        pieces.append(jnp.stack([jnp.where(bid, state.bids, 0).sum() / hf, need / hf,
+                                 (h - state.tricks_done) / hf]).astype(jnp.float32))
+        pieces.append(jax.nn.one_hot(state.played_trick, MAX_HAND, dtype=jnp.float32).reshape(-1))
+        lead_rel = jnp.where(state.leaders >= 0, rel(state.leaders), -1)
+        pieces.append(jax.nn.one_hot(lead_rel, MAX_PLAYERS, dtype=jnp.float32).reshape(-1))
     obs = jnp.concatenate(pieces)
     return jnp.where(is_terminal(state), 0.0, obs)

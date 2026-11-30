@@ -69,7 +69,7 @@ CONFIG_KEYS = ("players", "games", "rollout_games", "hidden", "learning_rate", "
                "rank_weight", "round_var", "league", "league_size", "league_groups",
                "league_add_every", "league_self", "league_seats", "aux_hands", "lr_warmup",
                "split_policy", "no_repeat_bid", "formats", "players_mix", "ent_by_players", "obs_bf16",
-               "mix_balance")
+               "mix_balance", "obs_extra")
 # may differ between the members of a process
 MEMBER_KEYS = ("seed", "learning_rate", "ent_coef", "match_bonus")
 CONFIG_DEFAULTS = {"dtype": "float32", "ent_coef": 0.01,  # for runs saved before the key existed
@@ -78,7 +78,7 @@ CONFIG_DEFAULTS = {"dtype": "float32", "ent_coef": 0.01,  # for runs saved befor
                    "league_add_every": 0, "league_self": False, "league_seats": 1, "aux_hands": 0.0,
                    "lr_warmup": 0, "split_policy": False, "no_repeat_bid": False,
                    "formats": False, "players_mix": "", "ent_by_players": "",
-                   "obs_bf16": False, "mix_balance": "games"}
+                   "obs_bf16": False, "mix_balance": "games", "obs_extra": False}
 EVAL_OPPONENTS = ("random", "heuristic", "past")
 
 
@@ -260,6 +260,9 @@ def main():
     p.add_argument("--obs_bf16", action="store_true",
                    help="store the rollout's observations in bfloat16 (matmuls stay float32): about "
                         "half the memory of an update")
+    p.add_argument("--obs_extra", action="store_true",
+                   help="extra features in the observation (needs --formats; docs/observation/): "
+                        "card strength, round totals and the order of the round")
     p.add_argument("--players_mix", default="",
                    help="one network for several numbers of players (stage E), e.g. 2,3,4,5,6,7 "
                         "(needs --formats): the updates take turns over them, each with its own "
@@ -350,7 +353,7 @@ def main():
             for r in init_dirs:
                 with open(os.path.join(r, "config.json")) as f:
                     src = json.load(f)["jax_args"]
-                for k in ("players", "hidden", "split_policy", "no_repeat_bid", "formats"):
+                for k in ("players", "hidden", "split_policy", "no_repeat_bid", "formats", "obs_extra"):
                     if str(src.get(k, CONFIG_DEFAULTS.get(k))) != str(getattr(a, k)):
                         sys.exit(f"--init_from {r}: {k} is {src.get(k, CONFIG_DEFAULTS.get(k))}, "
                                  f"here {getattr(a, k)}")
@@ -372,6 +375,8 @@ def main():
     seeds = [m[0] for m in members]
     a.seed = seeds[0]
     multi = len(members) > 1
+    if a.obs_extra and not a.formats:
+        sys.exit("--obs_extra needs --formats")
     mix = [int(x) for x in str(a.players_mix).split(",")] if a.players_mix else []
     if mix:
         if not a.formats or a.aux_hands or a.split_policy:
@@ -394,7 +399,8 @@ def main():
                      rank_weight=a.rank_weight, round_var=tuple(a.round_var),
                      aux_coef=float(a.aux_hands), lr_warmup=int(a.lr_warmup),
                      split_policy=bool(a.split_policy), no_repeat_bid=bool(a.no_repeat_bid),
-                     formats=bool(a.formats), obs_bf16=bool(a.obs_bf16))
+                     formats=bool(a.formats), obs_bf16=bool(a.obs_bf16),
+                     obs_extra=bool(a.obs_extra))
     hp = {"learning_rate": np.array([m[1] for m in members], np.float32),
           "ent_coef": np.array([m[2] for m in members], np.float32),
           "match_bonus": np.array([m[3] for m in members], np.float32)} if multi else None

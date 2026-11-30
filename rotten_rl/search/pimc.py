@@ -107,7 +107,8 @@ def bid_log_likelihood(params, state, hands, player):
         current=((state.dealer + 1) % n).astype(jnp.int32), tricks_won=jnp.zeros((n,), jnp.int32),
         lead_suit=jnp.int32(-1), trick=jnp.full((n,), -1, jnp.int32), trick_len=jnp.int32(0),
         tricks_done=jnp.int32(0), played_by=jnp.full((52,), -1, jnp.int32),
-        voids=jnp.zeros((n, 4), bool))
+        voids=jnp.zeros((n, 4), bool), played_trick=jnp.full((52,), -1, jnp.int32),
+        leaders=jnp.full((jg.MAX_HAND,), -1, jnp.int32))
 
     def body(carry, _):
         s, logp = carry

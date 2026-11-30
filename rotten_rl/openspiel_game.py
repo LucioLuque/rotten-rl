@@ -127,6 +127,12 @@ FORMAT_MAX_ROUNDS = 16
 _HISTORY_SIZE = _MAX_PLAYERS * 2 * 9
 _FORMAT_SIZE = FORMAT_MAX_ROUNDS * 9 + 1
 EXT_INFO_SIZE = _INFO_SIZE + _HISTORY_SIZE + _FORMAT_SIZE
+# Then the extra features (--obs_extra; rotten_rl/jax_engine/game.py EXTRA_SIZE, docs/observation/):
+# per card of my hand, higher cards of its suit unseen / 12 and "highest left" (52 + 52); bids made
+# / h, tricks still needed / h, tricks left / h; trick of each card played this round (52 x 7);
+# relative leader of each trick (7 x 7).
+_EXTRA_SIZE = 52 + 52 + 3 + 52 * 7 + 7 * _MAX_PLAYERS
+FULL_INFO_SIZE = EXT_INFO_SIZE + _EXTRA_SIZE
 assert _INFO_SIZE == 808, f"El layout suma {_INFO_SIZE}, deberia ser 808"
 
 
@@ -267,6 +273,8 @@ class PodridaState_OS(pyspiel.State):
         self._trump_voids = set()
         self._played_per_suit = [0] * 4
         self._trick_winner = None           # (jugador, carta) que va ganando la baza en curso
+        self._played_trick = {}             # card_id -> trick (0..h-1) in which it was played
+        self._leaders = []                  # who led each trick of this round
 
         self._begin_dealing(self._ladder[self._round_ptr])
 
@@ -320,6 +328,8 @@ class PodridaState_OS(pyspiel.State):
         self._trump_voids = set()
         self._played_per_suit = [0] * 4
         self._trick_winner = None
+        self._played_trick = {}
+        self._leaders = []
 
     # ---------------- API pyspiel ----------------
 
@@ -367,6 +377,9 @@ class PodridaState_OS(pyspiel.State):
         eng.apply_action(action, idx)
         if playing:                         # la accion es el id de la carta
             self._played_by[action] = idx
+            if lead is None:
+                self._leaders.append(idx)
+            self._played_trick[action] = len(self._leaders) - 1
             suit = action // len(RANKS)
             self._played_per_suit[suit] += 1
             if lead is not None and SUITS[suit] != lead:
@@ -633,11 +646,48 @@ def ext_info_state_tensor(state: PodridaState_OS, player: int, infer_trump_void=
     return t
 
 
+def full_info_state_tensor(state: PodridaState_OS, player: int, infer_trump_void=None) -> np.ndarray:
+    """The extended observation plus the extra features (FULL_INFO_SIZE; see _EXTRA_SIZE)."""
+    t = np.zeros(FULL_INFO_SIZE, np.float32)
+    if state._macro != "engine":
+        return t
+    t[:EXT_INFO_SIZE] = ext_info_state_tensor(state, player, infer_trump_void)
+    eng = state._engine
+    players, n = eng.players, state._n
+    rel = _REL[n][player]
+    h = eng.cards_per_player
+    base = EXT_INFO_SIZE
+    mine = {_card_id(c) for c in players[player].hand}
+    known = set(state._played_by) | mine
+    if eng.trump_card is not None:
+        known.add(_card_id(eng.trump_card))
+    for cid in mine:
+        suit0 = cid - cid % 13
+        higher = sum(1 for x in range(cid + 1, suit0 + 13) if x not in known)
+        t[base + cid] = higher / 12.0
+        t[base + 52 + cid] = float(higher == 0)
+    base += 104
+    bids = [(p.bid, p.tricks_won) for p in players if p.bid is not None]
+    t[base] = sum(b for b, _ in bids) / h
+    t[base + 1] = sum(max(b - w, 0) for b, w in bids) / h
+    t[base + 2] = (h - sum(p.tricks_won for p in players)) / h
+    base += 3
+    for cid, k in state._played_trick.items():
+        t[base + cid * 7 + k] = 1.0
+    base += 52 * 7
+    for k, j in enumerate(state._leaders):
+        t[base + k * _MAX_PLAYERS + rel[j]] = 1.0
+    return t
+
+
 def agent_tensor(state: PodridaState_OS, player: int, size: int, infer_trump_void=None) -> np.ndarray:
     """What a network with `size` inputs sees: the 808, or the first `size` values of the extended
-    observation (934: + bid history, for --no_repeat_bid; 1079: + format, for --formats)."""
+    observation (934: + bid history, for --no_repeat_bid; 1079: + format, for --formats; 1599: + the
+    extra features, for --obs_extra)."""
     if size == _INFO_SIZE:
         return info_state_tensor(state, player, infer_trump_void)
+    if size > EXT_INFO_SIZE:
+        return full_info_state_tensor(state, player, infer_trump_void)[:size]
     return ext_info_state_tensor(state, player, infer_trump_void)[:size]
 
 
