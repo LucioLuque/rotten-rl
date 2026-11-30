@@ -51,3 +51,8 @@ explicada, apenas más baja con 256, y la KL, más baja al principio, como con `
 **Conclusión de la F: la red de 256 alcanza con 2 a 7 jugadores** (empata en los seis y entrena 1,66 a
 1,8 veces más rápido). Los seis especialistas de 256 (`w20`, `w30`, `w40`, `w50`, `w60`, `w72`) quedan
 como candidatos a reemplazar a `m20` … `m72` en `data/agents/` para jugar (pendiente decidirlo).
+
+**Red de 128 (decidido el 30/11): no por ahora.** Contra la de 256 ganaría menos en entrenamiento (pesa
+cada vez más el motor del juego; estimo 1,2 a 1,4 veces, sin medir) y al jugar ya no hace falta. Se
+prueba solo si en la etapa G PIMC necesita más velocidad y lo que cuesta es evaluar la red: primero
+`w20` y `w72` con `--hidden 128,128` (~5 a 6 horas de lab), con el mismo criterio de empate (0,3).

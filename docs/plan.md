@@ -17,7 +17,7 @@ Duraciones estimadas, según las noches de lab que haya.
 | **D. Variantes de reglas** | No cantar lo mismo 3 veces seguidas; rondas sin triunfo | Cambian el juego y obligan a reentrenar: con la receta fija | 1–2 semanas |
 | **E. Modelo único de 2 a 7** | Contra los específicos de cada n; vale si pierde poco (por ejemplo, menos de 0,3 por partida) | Tiene que incluir las variantes | 1–2 semanas |
 | **F. Eficiencia** | Red más chica (256): cuánta velocidad gana sin perder calidad | Cuando lo principal esté resuelto | días |
-| **G. Búsqueda al jugar** | PIMC como jugador, sobre el modelo final | Se apoya en la mejor red | abierto |
+| **G. Búsqueda al jugar** | PIMC como jugador, sobre el modelo final. Si PIMC necesita más velocidad y lo que cuesta es evaluar la red, probar la red de 128 (`w20` y `w72` primero; `docs/efficiency/`) | Se apoya en la mejor red | abierto |
 | **H. Más adelante** | Identificar el estilo de cada rival; jugar contra personas | Necesita todo lo anterior | — |
 
 Lo exacto de la ronda 2 con 5 a 7 jugadores (agrupación C, `docs/segunda-ronda/`) entra en C solo si
