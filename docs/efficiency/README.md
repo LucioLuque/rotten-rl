@@ -32,3 +32,22 @@ contra la heurística 43,1 % y 42,8 %.
 **Conclusión: la red de 256 alcanza con 2 y con 7 jugadores** (empata, y entrena 1,65 a 1,8 veces más
 rápido; al jugar, cada evaluación cuesta ~4 veces menos). Siguiente (26/11, de noche): `w30` … `w60`, para
 tener los seis especialistas de 256.
+
+**`w30` … `w60` (26 al 27/11, cola `queue42` y `queue43` en la -14; `w60` cortado a las 06:55 en 20,7M y
+retomado a las 08:05): empatan los cuatro.** Torneos con formatos (1000 repartos por cruce, logs
+`t_w30` … `t_w60` en `runs/lab/labo-s004-14/logs/`):
+
+| jugadores | `w` contra `m` | `m` contra `w` | win rate contra la heurística (`w` / `m`) | velocidad (partidas/s por semilla, `w` / `m`) |
+|---|---|---|---|---|
+| 3 | +0,17 (33,5 %, 12/16) | −0,22 (33,1 %, 3/16) | 67,5 % / 67,5 % | 3.344 / 2.017 (1,66×) |
+| 4 | −0,08 (25,1 %, 4/16) | +0,03 (24,9 %, 8/16) | 59,2 % / 58,8 % | 2.576 / 1.521 (1,69×) |
+| 5 | −0,01 (20,1 %, 5/16) | +0,00 (19,9 %, 8/16) | 54,0 % / 54,2 % | 2.077 / 1.219 (1,70×) |
+| 6 | +0,05 (16,7 %, 9/16) | −0,12 (16,6 %, 3/16) | 49,8 % / 49,9 % | 1.729 / 1.023 (1,69×) |
+
+(Empate 1/n: 33,3 %, 25 %, 20 % y 16,7 %.) Todo dentro de 0,3; con 3 jugadores la de 256 queda apenas
+arriba, como con 2. Curvas de entrenamiento iguales (win rate, cantos exactos, entropía); la varianza
+explicada, apenas más baja con 256, y la KL, más baja al principio, como con `w20`.
+
+**Conclusión de la F: la red de 256 alcanza con 2 a 7 jugadores** (empata en los seis y entrena 1,66 a
+1,8 veces más rápido). Los seis especialistas de 256 (`w20`, `w30`, `w40`, `w50`, `w60`, `w72`) quedan
+como candidatos a reemplazar a `m20` … `m72` en `data/agents/` para jugar (pendiente decidirlo).

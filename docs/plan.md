@@ -84,6 +84,8 @@ más partidas). Decidido: una red por cantidad de jugadores (los especialistas c
 **F. Eficiencia**: empieza el 26/11 con `w20` y `w72` (red de 256 con formatos) contra `m20` y `m72`
 (`docs/efficiency/`). En paralelo, sin el lab: los formatos en pyspiel y `play.py` eligiendo la red según
 la cantidad de jugadores.
+Resultado (27/11): `w30` … `w60` también empatan con `m30` … `m60`; **la red de 256 alcanza con 2 a 7
+jugadores** y entrena ~1,7 veces más rápido.
 
 ## Plan desde el 9/11/2026: de ganar rondas a ganar partidas
 

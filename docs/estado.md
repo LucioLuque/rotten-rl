@@ -267,6 +267,12 @@ contra el mejor modelo de 2 jugadores, y `f20`/`f22` están en la -19. Ver `docs
 
 ### Qué sigue (16/11/2026 07:00)
 
+> **30/11: la F terminó el 27/11 a las 08:38** (la sesión se había cortado sin anotarlo; todo estaba
+> respaldado en `runs/lab/labo-s004-14/`). `w30` … `w60` (red de 256) empatan con `m30` … `m60` y
+> entrenan ~1,7 veces más rápido: la red de 256 alcanza con 2 a 7 jugadores (`docs/efficiency/`).
+> Desde el 28/11 07:15 el lab no corre nada. Pendiente: decidir si los `w` reemplazan a los `m` en
+> `data/agents/` y seguir con la etapa G del plan.
+
 > **20/11 05:20: termina la etapa C, empieza la D.** `f40`, `f50` y `f60` (4, 5 y 6 jugadores, de cero
 > a 24M) entrenaron bien: contra la heurística 54,0 %, 47,4 % y 40,9 % (empates 25, 20 y 16,7 %), y
 > cantan la ronda de 1 carta en equilibrio, como los de 2, 3 y 7 (`docs/players_456/`,
