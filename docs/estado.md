@@ -267,6 +267,11 @@ contra el mejor modelo de 2 jugadores, y `f20`/`f22` están en la -19. Ver `docs
 
 ### Qué sigue (16/11/2026 07:00)
 
+> **30/11 08:12: corre `queue44` en la -14** (`docs/observation/`, reporte `docs/reportes/2026-11-30.md`):
+> `o20` y `o72` con `--obs_extra` (datos derivados y orden de la ronda) contra `w20` y `w72`, con
+> torneo después de cada uno. Ventana hasta las 14:05 (evento del aula); lo que corte se retoma a las
+> 18:20. Respaldo y vigilante como unidades de systemd (`podrida-backup`, `podrida-watch`).
+
 > **30/11: la F terminó el 27/11 a las 08:38** (la sesión se había cortado sin anotarlo; todo estaba
 > respaldado en `runs/lab/labo-s004-14/`). `w30` … `w60` (red de 256) empatan con `m30` … `m60` y
 > entrenan ~1,7 veces más rápido: la red de 256 alcanza con 2 a 7 jugadores (`docs/efficiency/`).
