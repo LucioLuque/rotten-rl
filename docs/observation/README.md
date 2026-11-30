@@ -38,4 +38,10 @@ mismo agente; queda para cuando se entrene contra rivales con estilos distintos.
 
 ## Resultados
 
-Pendiente.
+**`o20` (30/11, 2 jugadores, red de 256, 08:12–09:57): empata con `w20`.** Torneo con formatos (1000
+repartos por cruce; con 2 jugadores cada cruce se juega una vez): `o20` contra `w20` **−0,15 por
+partida, 50,0 %, 7/16 cruces** (empate 50 %); contra la heurística 86,5 % los dos (+41,1 y +41,0 por
+partida). Curvas iguales (win rate, cantos exactos, entropía, varianza explicada); ni siquiera aprende
+más rápido al principio. Entrena 0,80 veces más rápido (3.761 partidas/s por semilla contra 4.727).
+Con 2 jugadores, la información nueva no aporta con la red de 256; falta ver la de 512 (`o20l`) y 7
+jugadores (`o72`).
