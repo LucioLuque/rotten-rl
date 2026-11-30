@@ -2,5 +2,9 @@
 # contra w20 y w72 (misma receta sin --obs_extra). Empezado el 30/11.
 o20_jaxppo2p_formats_h256_obsextra_24M --players 2 --formats --obs_extra --hidden 256,256 --ent_coef 0.06 --rollout_games 512 --minibatch 1024 --epochs 2 --games 24000000 --seeds 0,1,2,3 --eval_every 1000000 --checkpoint_every 250000
 t_o20 --script scripts/jax_engine/tournament.py --players 2 --formats --agents heuristic,~/scratch/runs/w20_*,~/scratch/runs/o20_* --out ~/scratch/torneo_o20.md
+# Agregado el 30/11 08:30: la misma observación con red de 512, por si la de 256 no alcanza para
+# aprovecharla; contra m20 (512 sin --obs_extra), w20 y o20.
+o20l_jaxppo2p_formats_h512_obsextra_24M --players 2 --formats --obs_extra --hidden 512,512 --ent_coef 0.06 --rollout_games 512 --minibatch 1024 --epochs 2 --games 24000000 --seeds 0,1,2,3 --eval_every 1000000 --checkpoint_every 250000
+t_o20l --script scripts/jax_engine/tournament.py --players 2 --formats --agents heuristic,~/scratch/runs/m20_*,~/scratch/runs/w20_*,~/scratch/runs/o20_*,~/scratch/runs/o20l_* --out ~/scratch/torneo_o20l.md
 o72_jaxppo7p_formats_h256_obsextra_24M --players 7 --formats --obs_extra --obs_bf16 --hidden 256,256 --ent_coef 0.1 --rollout_games 512 --minibatch 1024 --epochs 2 --games 24000000 --seeds 0,1,2,3 --eval_every 1000000 --checkpoint_every 250000
 t_o72 --script scripts/jax_engine/tournament.py --players 7 --formats --agents heuristic,~/scratch/runs/w72_*,~/scratch/runs/o72_* --out ~/scratch/torneo_o72.md

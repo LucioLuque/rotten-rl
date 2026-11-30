@@ -29,7 +29,10 @@ con los que entrenó.
 
 `o20` y `o72`: la receta de `w20` y `w72` (red de 256, formatos, 24M, 4 semillas) con
 `--obs_extra`. Torneo con formatos contra `w20` y `w72` (`queue44.txt`). Vale si gana por más de 0,3
-por partida; si empata, la observación queda como está y sigue la G. La historia de cada rival en la
+por partida; si empata, la observación queda como está y sigue la G. Agregado el 30/11 a las 08:30, antes de `o72`: `o20l`, la misma
+observación con la red de 512 (receta de `m20`), por si la de 256 no alcanza para aprovecharla;
+torneo con `m20`, `w20`, `o20` y `o20l`. Con 1079 valores, la de 256 empataba con la de 512
+(`docs/efficiency/`), pero con 520 valores más puede no alcanzar. La historia de cada rival en la
 partida (cuánto canta de más, cuántas cumplió) no entra: en self-play todos los rivales son el
 mismo agente; queda para cuando se entrene contra rivales con estilos distintos.
 
