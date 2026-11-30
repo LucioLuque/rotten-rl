@@ -98,6 +98,6 @@ def test_networks_with_and_without_extra_play_each_other():
     assert with_extra.policy[0][0].shape[0] == jg.obs_size(True, True, True)
     assert without.policy[0][0].shape[0] == BASE
     r = ev.match(("greedy", with_extra.policy), ("greedy", without.policy), 3, 4, 0, formats=True)
-    assert np.isfinite(r["mean_score_diff"])
+    assert np.isfinite(r["overall"]["mean_score_diff"])
     r = ev.evaluate(with_extra.policy, "heuristic", 3, 12, formats=True)
-    assert 0 <= r["win_rate"] <= 1
+    assert 0 <= r["overall"]["win_rate"] <= 1
