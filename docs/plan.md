@@ -20,6 +20,23 @@ Duraciones estimadas, según las noches de lab que haya.
 | **G. Búsqueda al jugar** | PIMC como jugador, sobre el modelo final. Si PIMC necesita más velocidad y lo que cuesta es evaluar la red, probar la red de 128 (`w20` y `w72` primero; `docs/efficiency/`) | Se apoya en la mejor red | abierto |
 | **H. Más adelante** | Identificar el estilo de cada rival; jugar contra personas | Necesita todo lo anterior | — |
 
+**Ideas anotadas el 1/12 (después de G, sin orden fijo todavía; `docs/search/README.md`):**
+
+- **Entrenar con la búsqueda (como AlphaZero).** La red aprende a imitar las jugadas de PIMC (o a
+  predecir el valor que calcula PIMC) y después PIMC parte de una red mejor; se repite. Junta lo
+  de G con el entrenamiento.
+- **Modelo de cada rival dentro de PIMC** (lo de H, con PIMC). Hoy PIMC supone que cada rival juega
+  como la red, al pesar los repartos y al simular. En vez de eso, un modelo por rival que se ajusta
+  durante la partida: por ejemplo, varios estilos (la red, una red conservadora, una que canta alto,
+  la heurística, mi perfil) y una probabilidad de que cada rival juegue con cada estilo, que se
+  actualiza con cada canto y cada carta, con la misma cuenta que el filtro de partículas. Necesita
+  redes de estilos distintos y partidas de personas para medirlo.
+- **Explicar cada decisión.** Con PIMC sale casi gratis: para cada jugada posible, cuánto da en
+  promedio y con qué probabilidad cumple el canto ("canto 2: cumplo 55 %; canto 1: 40 %"), y qué
+  manos de los rivales la decidieron ("en los repartos donde el rival 2 tiene el as de triunfo, gana
+  la otra"). De la red sola: sus probabilidades y el valor que estima el crítico; cuánto pesa cada
+  dato de la observación es posible (gradientes, SHAP) pero menos confiable. Mostrarlo en `play.py`.
+
 Lo exacto de la ronda 2 con 5 a 7 jugadores (agrupación C, `docs/segunda-ronda/`) entra en C solo si
 hace falta como control. El plan del 9/11 (abajo) queda como historia.
 
