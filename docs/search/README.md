@@ -60,3 +60,47 @@ jugadas mejores que las del agente. Tiempo: 9 a 45 segundos por corrida con 64 a
 Ideas si se retoma: más repartos y simulaciones que muestreen en vez de jugar la acción más
 probable; pesar también por las cartas jugadas; usar PIMC solo en las últimas bazas, donde las manos
 están muy restringidas.
+
+## Etapa G: PIMC como jugador (desde el 30/11)
+
+El 16/11 PIMC jugó peor que la red. Creo que por tres cosas, y la versión nueva ataca las tres:
+
+1. **Repartos poco creíbles.** Solo respetaba los palos que faltan; pesar por los cantos ya lo mejoró
+   mucho (−12,7 → −5,2). Ahora `history_log_likelihood` pesa cada reparto por la probabilidad de
+   **todo** lo que hicieron los demás en la ronda (cantos y cartas, rehechos en orden con la red; el
+   orden sale de en qué baza se jugó cada carta y quién salió en cada una). Un reparto que hace ilegal
+   una jugada que se vio (no siguió un palo que tenía, no falló teniendo triunfo) queda con peso cero.
+2. **Elegir el máximo entre estimaciones ruidosas.** Con 32 a 64 repartos, la mejor jugada según PIMC
+   suele ser la que tuvo suerte en la muestra, y la red ya juega casi siempre bien: cambiar su jugada
+   por ruido solo puede empeorar. `decide` juega la de la red salvo que PIMC encuentre una mejor
+   **con margen**: la mitad de los repartos elige la candidata y la otra mitad mide su ganancia contra
+   la de la red, emparejada sobre los mismos repartos; cambia solo si supera `z` errores estándar.
+3. **Agentes viejos y sin formatos.** Ahora PIMC usa los agentes actuales (`w20` … `w72`, con
+   formatos): arma la observación que cada red espera (`_obs`) y las partidas sortean su formato.
+
+`scripts/search/analyze_decisions.py --mode play --formats`, con `--infer none|bids|history`, `--z`,
+`--margin` y `--temperature`; procesa las partidas por tandas para que entren en memoria. Tests en
+`tests/test_search_pimc.py` (13, pasan en la -14).
+
+Prueba rápida (30/11, 22:40, GPU de la -14; pocas partidas, mucho ruido): con 2 jugadores, PIMC
+común −8,3 ± 5,2 por partida (16 repartos por asiento); con los repartos pesados por la ronda y
+`z = 2`, +0,97 ± 1,13, cambiando el 1 % de las jugadas. Con 7 jugadores (32 repartos por asiento),
++0,97 ± 0,43, cambiando el 1,3 %. Unos 7 s por partida con 7 jugadores.
+
+**Cola `queue46` en la -14 (lanzada el 30/11 a las 22:55),** todas con los mismos repartos:
+
+| | jugadores | partidas por asiento | repartos | pesado por | decide |
+|---|---|---|---|---|---|
+| `g20a` | 2 | 1024 | 64 | nada | PIMC común (el del 16/11) |
+| `g20b` | 2 | 1024 | 128 | la ronda | PIMC común |
+| `g20c` | 2 | 1024 | 128 | la ronda | `z = 2` |
+| `g20d` | 2 | 1024 | 128 | la ronda | `z = 1` |
+| `g20e` | 2 | 1024 | 128 | nada | `z = 2` |
+| `g20f` | 2 | 1024 | 256 | la ronda | `z = 2` |
+| `g72c` | 7 | 256 | 128 | la ronda | `z = 2` |
+| `g72d` | 7 | 256 | 128 | la ronda | `z = 1` |
+| `g72e` | 7 | 256 | 128 | nada | `z = 2` |
+| `g72a` | 7 | 256 | 64 | nada | PIMC común |
+
+Separa qué aporta cada arreglo: pesar los repartos (b contra a, c contra e) y no cambiar por ruido
+(c contra b), y cuánto conviene arriesgar (`z`) y muestrear (f contra c).

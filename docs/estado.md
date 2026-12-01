@@ -267,6 +267,11 @@ contra el mejor modelo de 2 jugadores, y `f20`/`f22` están en la -19. Ver `docs
 
 ### Qué sigue (16/11/2026 07:00)
 
+> **30/11 22:55: empieza la etapa G** (PIMC como jugador, `docs/search/README.md`). Los agentes para
+> jugar pasan a ser los de 256 (`data/agents/`). Corre `queue46` en la -14: PIMC con los repartos pesados
+> por todo lo jugado en la ronda y que solo cambia la jugada de la red con margen, contra la red sola,
+> con 2 y 7 jugadores.
+
 > **30/11 22:30: observación cerrada.** `o20`, `o20l` (512) y `o72` con `--obs_extra` (datos
 > derivados y orden de la ronda) empatan con `w20`, `m20` y `w72`: la observación nueva no aporta
 > (`docs/observation/`, reporte `docs/reportes/2026-11-30.md`). Queda la de 1079 valores. Lab libre,

@@ -86,6 +86,8 @@ más partidas). Decidido: una red por cantidad de jugadores (los especialistas c
 la cantidad de jugadores.
 Resultado (27/11): `w30` … `w60` también empatan con `m30` … `m60`; **la red de 256 alcanza con 2 a 7
 jugadores** y entrena ~1,7 veces más rápido.
+**G. Búsqueda al jugar**: empieza el 30/11 (`docs/search/README.md`), sobre los agentes de 256. Antes,
+la observación con datos derivados y orden de la ronda no aportó (`docs/observation/`).
 
 ## Plan desde el 9/11/2026: de ganar rondas a ganar partidas
 
