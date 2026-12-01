@@ -224,6 +224,66 @@ Dizhu y póker. A tener en cuenta si usamos PPO.
 En Wizard, la búsqueda sobre estados muestreados no ayudó al agente. Puede valer más como **rival
 fuerte de evaluación** cuando la heurística quede chica.
 
+### Agregado el 1/12/2026 (etapa G y lo que sigue; búsqueda web, solo abstracts y resúmenes)
+
+- **Policy Inference (PI)** — Rebstock, Solinas, Buro y Sturtevant, 2019
+  ([arXiv 1905.10911](https://arxiv.org/abs/1905.10911)) · **alta** · resumen. Lo mismo que hicimos el
+  30/11 al pesar los repartos: una red de política aplicada a cada acción pasada de los rivales da la
+  probabilidad de cada reparto, y mejora a Kermit (el mejor Skat) dentro de su búsqueda sobre repartos
+  muestreados. Ellos entrenan la política con partidas humanas; nosotros usamos la de self-play. Una
+  variante más rápida predice directamente dónde está cada carta ("card location inference",
+  [Solinas et al. 2019](https://arxiv.org/abs/1903.09604)). Tesis de maestría de los dos en la
+  Universidad de Alberta.
+- **History Filtering** — Solinas et al. 2023 (ya en la sección 1): muestrear repartos que respetan
+  toda la historia, lo que hace nuestro `sample_hands_constrained` + el filtro de partículas.
+- **αμ** — Cazenave y Ventos ([arXiv 1911.07960](https://arxiv.org/abs/1911.07960)), y su
+  optimización ([arXiv 2101.12639](https://arxiv.org/abs/2101.12639)) · media · resumen. Búsqueda para
+  bridge que ataca los dos defectos conocidos de PIMC (*strategy fusion*: elegir distinto en cada
+  reparto inventado; *non-locality*) evaluando cada jugada propia a la vez en todos los repartos. Le
+  gana a PIMC en bridge (un contrato, 3NT). Candidato si PIMC se estanca, junto con ISMCTS.
+- **Planificación con transformers en Hearts y Skat** — 2024
+  ([arXiv 2404.13150](https://arxiv.org/abs/2404.13150)) · media · resumen. Lo más parecido a
+  "entrenar con la búsqueda" (estilo AlphaZero) en juegos de bazas: iteraciones de self-play con un
+  pool de versiones viejas, contra Kermit. **DeltaDou** (Doudizhu, 3 jugadores) también usa un
+  esquema tipo AlphaZero.
+- **ReBeL** ([arXiv 2007.13544](https://arxiv.org/abs/2007.13544)) y **Student of Games**
+  ([arXiv 2112.03178](https://arxiv.org/abs/2112.03178)) · media · resumen. RL + búsqueda con garantías
+  en información imperfecta, pero solo para 2 jugadores de suma cero (póker, Scotland Yard); no se
+  aplican directo a La Podrida con más de 2.
+- **Modelar al rival** · media · resúmenes. Long y Buro (IJCAI 2011,
+  [paper](https://www.ijcai.org/Proceedings/11/Papers/110.pdf)): estimar la fuerza de un rival en Skat
+  en pocas partidas. Bayesiano: [Ganzfried y Sun 2016](https://arxiv.org/abs/1603.03491) (explotar a un
+  rival actualizando un modelo con lo que se ve; sin garantías en información imperfecta) y
+  [Ganzfried et al. 2022](https://arxiv.org/abs/2212.06027) (varios jugadores, información imperfecta).
+
+## 3b. Explicabilidad en agentes de juegos (agregado el 1/12/2026)
+
+Búsqueda web, solo resúmenes. **No encontré trabajos de explicabilidad para juegos de cartas de
+bazas**: es un hueco.
+
+- **Ajedrez** — [Björnsson 2024](https://journals.sagepub.com/doi/abs/10.3233/ICG-240256) · alta ·
+  resumen: revisión del estado de la explicabilidad en programas de ajedrez; la carrera por la fuerza
+  dejó de lado explicar las jugadas.
+- **Qué sabe AlphaZero** — [McGrath et al., PNAS 2022](https://arxiv.org/abs/2111.09259) · alta ·
+  resumen: con sondas lineales sobre las activaciones de la red se reconstruyen conceptos humanos de
+  ajedrez, y se ve cuándo aparecen durante el entrenamiento. Seguimiento
+  ([PNAS 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12002201/)): conceptos que AlphaZero tiene y
+  los humanos no, encontrados con la red y la búsqueda, que cuatro grandes maestros pudieron aprender.
+  Aplicable a nuestra red: sondas para "cuántas bazas le faltan", "el rival no tiene triunfo", etc.
+- **Explicaciones con modelos de lenguaje en póker** · alta · resúmenes. **TriEx** (ACL 2026,
+  [PDF](https://aclanthology.org/2026.acl-long.292.pdf)): las explicaciones que da un modelo de
+  lenguaje sobre sus propias jugadas en juegos de información imperfecta **muchas veces no coinciden
+  con lo que realmente hizo** (racionaliza después). **ToolPoker** (ICLR 2026,
+  [arXiv 2602.00528](https://arxiv.org/abs/2602.00528)): el modelo de lenguaje no decide; pide la
+  jugada y los números (rangos, equity) a un solver y explica a partir de esos números. Es el camino
+  que propongo para nosotros: las explicaciones salen de las cuentas de PIMC, y un modelo de lenguaje
+  solo las redacta.
+- **Generales** — racionales en lenguaje natural para agentes de juego
+  ([EXAG 2018](https://ceur-ws.org/Vol-2282/EXAG_122.pdf)); conceptos de juegos de tablero
+  ([arXiv 2107.01078](https://arxiv.org/abs/2107.01078)); explicar MCTS con minería de procesos
+  ([arXiv 2503.23326](https://arxiv.org/abs/2503.23326)); explicar agentes de StarCraft a no expertos
+  ([arXiv 1711.06953](https://arxiv.org/abs/1711.06953)).
+
 ## 4. Teoría: varios jugadores y suma general
 
 - NFSP con más de 2 jugadores: **no tiene garantías de convergencia**; empíricamente da

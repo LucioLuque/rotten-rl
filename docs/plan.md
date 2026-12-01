@@ -19,6 +19,7 @@ Duraciones estimadas, según las noches de lab que haya.
 | **F. Eficiencia** | Red más chica (256): cuánta velocidad gana sin perder calidad | Cuando lo principal esté resuelto | días |
 | **G. Búsqueda al jugar** | PIMC como jugador, sobre el modelo final. Si PIMC necesita más velocidad y lo que cuesta es evaluar la red, probar la red de 128 (`w20` y `w72` primero; `docs/efficiency/`) | Se apoya en la mejor red | abierto |
 | **H. Más adelante** | Identificar el estilo de cada rival; jugar contra personas | Necesita todo lo anterior | — |
+| **I. Explicabilidad** | Explicar por qué canta y juega lo que juega. Primero con las cuentas de PIMC (valor y probabilidad de cumplir de cada opción, qué manos de los rivales decidieron), en `play.py`; después sondas sobre la red (qué conceptos tiene adentro, como con AlphaZero); un modelo de lenguaje solo para redactar a partir de esos números, nunca para inventar la razón. Bibliografía en `docs/bibliografia.md`, sección 3b | Se apoya en PIMC (G) | abierto |
 
 **Ideas anotadas el 1/12 (después de G, sin orden fijo todavía; `docs/search/README.md`):**
 
@@ -31,7 +32,7 @@ Duraciones estimadas, según las noches de lab que haya.
   la heurística, mi perfil) y una probabilidad de que cada rival juegue con cada estilo, que se
   actualiza con cada canto y cada carta, con la misma cuenta que el filtro de partículas. Necesita
   redes de estilos distintos y partidas de personas para medirlo.
-- **Explicar cada decisión.** Con PIMC sale casi gratis: para cada jugada posible, cuánto da en
+- **Explicar cada decisión** (pasó a ser la etapa I). Con PIMC sale casi gratis: para cada jugada posible, cuánto da en
   promedio y con qué probabilidad cumple el canto ("canto 2: cumplo 55 %; canto 1: 40 %"), y qué
   manos de los rivales la decidieron ("en los repartos donde el rival 2 tiene el as de triunfo, gana
   la otra"). De la red sola: sus probabilidades y el valor que estima el crítico; cuánto pesa cada
