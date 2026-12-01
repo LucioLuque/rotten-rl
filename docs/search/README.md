@@ -251,6 +251,7 @@ descartada; arreglar conserva lo que encaja y fuerza la carta que se va a tirar.
 | `g72x` | 7 | 256, temperatura 4 | `z = 1` | **+0,80 ± 0,16** | **15,8 %** (14,3 %) | 1,6 % |
 | `g72q` | 7 | 256, temperatura 2, solo cartas | `z = 1` | +0,45 ± 0,14 | 15,1 % (14,3 %) | 1,8 % |
 | `g72p` | 7 | 256 + 256 partículas, temperatura 2, solo cartas | `z = 1` | **+0,85 ± 0,14** | **16,0 %** (14,3 %) | 3,0 % |
+| `g72y` | 7 | 256, temperatura 8 | `z = 1` | +0,78 ± 0,16 | 15,7 % (14,3 %) | 1,9 % |
 
 Cada cambio, juzgado con las cartas reales:
 
@@ -272,3 +273,6 @@ jugadores con temperatura 2 (`g20t`).
 contra +0,45 y 15,1 % de lo mismo sin partículas (`g72q`); repartos efectivos 29 % del total contra
 17 %. Pero simula el doble de repartos (512 contra 256): el control justo, 512 repartos sin
 partículas (`g72r`), quedó en la cola.
+
+**15:50, temperatura 8 (`g72y`) = temperatura 4**: +0,78 y 15,7 % (repartos efectivos 46 de 128). Suavizar
+ayuda hasta 4 y ahí se estabiliza.
