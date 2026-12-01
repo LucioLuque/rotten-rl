@@ -247,6 +247,9 @@ descartada; arreglar conserva lo que encaja y fuerza la carta que se va a tirar.
 | | jugadores | repartos | decide | PIMC menos la red | win rate (red sola) | jugadas cambiadas |
 |---|---|---|---|---|---|---|
 | `g20o` | 2 | 1024 | `z = 0,5` | +7,40 ± 0,45 | 57,3 % (50,0 %) | 9,3 % |
+| `g20t` | 2 | 1024, temperatura 2 | `z = 0,5` | +6,15 ± 0,45 | 55,2 % (50,0 %) | 9,4 % |
+| `g20q` | 2 | 512 + 512 partículas | `z = 0,5` | +5,95 ± 0,45 | 56,5 % (50,0 %) | 9,8 % |
+| `g20r` | 2 | 1024, solo cartas | `z = 0,5` | +6,15 ± 0,35 | 56,5 % (50,0 %) | 9,3 % |
 | `g72v` | 7 | 256, temperatura 2 | `z = 1` | +0,15 ± 0,17 | 15,1 % (14,3 %) | 1,7 % |
 | `g72x` | 7 | 256, temperatura 4 | `z = 1` | **+0,80 ± 0,16** | **15,8 %** (14,3 %) | 1,6 % |
 | `g72q` | 7 | 256, temperatura 2, solo cartas | `z = 1` | +0,45 ± 0,14 | 15,1 % (14,3 %) | 1,8 % |
@@ -282,3 +285,9 @@ ayuda hasta 4 y ahí se estabiliza.
 16,4 % de win rate (+2,1 ± 0,6 puntos), contra +0,80 y 15,8 % sin partículas (`g72x`). Repartos efectivos
 116 de 256 (45 %). Los cantos, neutros (+0,08 por cambio); las cartas, +0,53. Falta el control justo
 (`g72r`, 512 repartos sin partículas, solo cartas, temperatura 2) para separar partículas de cantidad.
+
+**19:13, con 2 jugadores nada mejora `g20o`** (1024 repartos nuevos, temperatura 1, canto y cartas:
++7,40 y 57,3 %): suavizar (`g20t`, 55,2 %), partículas a igual cantidad de repartos (`g20q`, 56,5 %) y
+solo cartas (`g20r`, 56,5 %) quedan un poco abajo. Con un solo rival los repartos ya cuentan casi todos
+(la mitad o más del control), así que no hay nada que arreglar; con 7 jugadores, al revés, suavizar y
+las partículas son lo que más suma. Los cantos de PIMC aportan poco pero algo con 2 jugadores.
