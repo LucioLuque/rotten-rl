@@ -129,27 +129,26 @@ def test_history_likelihood_with_the_true_hands_replays_the_round(n):
 
 
 def test_history_likelihood_rules_out_impossible_deals():
-    """A deal that gives a player a card of the suit it did not follow makes its play illegal."""
+    """A deal that gives a player a card of a suit it did not follow makes its play illegal."""
     n = 2
     params = _format_net(n, 6)
-    for seed in range(40):
-        s = _midround_state(n, round_ptr=6, plays=n + 2, seed=seed)   # hand of 7, playing
-        void = np.asarray(s.voids)
-        if void.any():
+    case = None
+    for seed in range(200):
+        s = _midround_state(n, round_ptr=6, plays=n + 3, seed=seed)   # hand of 7, playing
+        p = int(s.current)
+        hands = np.asarray(s.hands).copy()
+        for q, suit in np.argwhere(np.asarray(s.voids)):
+            give = [c for c in np.flatnonzero(hands[p]) if int(jg.SUIT_OF[c]) == suit]
+            if q != p and give and hands[q].any():
+                case = (s, p, int(q), give[0], int(np.flatnonzero(hands[q])[0]))
+                break
+        if case:
             break
-    else:
-        pytest.skip("no void in these matches")
-    p = int(s.current)
-    q, suit = [int(x) for x in np.argwhere(void)[0]]
-    if q == p:
-        pytest.skip("the void is the player's own")
+    assert case, "no usable void in 200 matches"
+    s, p, q, g, t = case
     hands = np.asarray(s.hands).copy()
-    give = [c for c in np.flatnonzero(hands[p]) if jg.SUIT_OF[c] == suit]
-    take = [c for c in np.flatnonzero(hands[q])]
-    if not give:
-        pytest.skip("the player has no card of that suit to swap")
-    hands[p, give[0]], hands[q, give[0]] = False, True
-    hands[q, take[0]], hands[p, take[0]] = False, True
+    hands[p, g], hands[q, g] = False, True
+    hands[q, t], hands[p, t] = False, True
     bad = float(pimc.history_log_likelihood(params, s, jnp.asarray(hands), p))
     good = float(pimc.history_log_likelihood(params, s, s.hands, p))
     assert np.isfinite(good) and bad < good - 1e3
