@@ -112,19 +112,34 @@ asiento, empate 50 %):
 
 | | repartos | pesado por | decide | PIMC menos la red | win rate (red sola: 50,0 %) | jugadas cambiadas |
 |---|---|---|---|---|---|---|
-| `g20a` | 64 | nada | PIMC común | −6,76 ± 0,65 | (sin medir) | 23,9 % |
-| `g20b` | 128 | la ronda | PIMC común | +2,58 ± 0,63 | (sin medir) | 22,4 % |
+| `g20a` | 64 | nada | PIMC común | −6,76 ± 0,65 | 42,8 % | 23,9 % |
+| `g20b` | 128 | la ronda | PIMC común | +2,58 ± 0,63 | 53,6 % | 22,4 % |
 | `g20e` | 128 | nada | `z = 2` | +0,08 ± 0,23 | 50,0 % | 2,6 % |
 | `g20c` | 128 | la ronda | `z = 2` | +1,66 ± 0,18 | (sin medir) | 1,0 % |
 | `g20d` | 128 | la ronda | `z = 1` | +3,56 ± 0,33 | 53,9 % | 3,8 % |
 | `g20h` | 128 | la ronda | `z = 0,5` | +4,28 ± 0,43 | 54,4 % | 6,7 % |
 | `g20i` | 128 | la ronda | `z = 0` | +3,75 ± 0,50 | 54,0 % | 10,9 % |
 | `g20f` | 256 | la ronda | `z = 2` | +2,87 ± 0,21 | 53,3 % | 1,5 % |
-| `g20j` | 256 | la ronda | `z = 1` | **+4,81 ± 0,35** | **54,7 %** | 4,6 % |
+| `g20j` | 256 | la ronda | `z = 1` | +4,81 ± 0,35 | 54,7 % | 4,6 % |
+| `g20k` | 256 | la ronda | `z = 0,5` | +5,36 ± 0,41 | 54,7 % | 7,3 % |
+| `g20m` | 512 | la ronda | `z = 1` | +5,83 ± 0,36 | 54,8 % | 5,6 % |
+| `g20l` | 512 | la ronda | `z = 0,5` | **+6,08 ± 0,42** | **56,0 %** | 8,2 % |
 
-**Con 2 jugadores, PIMC ya le gana a la red**: +4,8 por partida y 54,7 % de win rate con 256 repartos.
+**Con 2 jugadores, PIMC ya le gana a la red**: +6,1 por partida y 56,0 % de win rate con 512 repartos
+(win rate ± 0,8 puntos). Repartos efectivos: la mitad de los del control (64 de 128, 127 de 256).
 Lo esencial es pesar los repartos por todo lo jugado en la ronda (sin eso, con o sin margen, no gana:
 `g20a`, `g20e`). Cambiar la jugada solo con margen ayuda (`g20d`/`g20h` contra `g20b`), y más repartos
 también (`g20j` contra `g20d`). El margen justo está entre `z = 0,5` y `z = 1`. Tiempo: con 128 repartos,
 1024 partidas por asiento en 3 minutos de GPU (todas a la vez); una sola partida en vivo, mucho menos.
-Siguen: 512 repartos, `z = 0,5` con 256 y 512, y 7 jugadores.
+Sigue 1024 repartos (`g20n`).
+
+### Resultados con 7 jugadores (`w72`, 256 partidas por asiento)
+
+| | repartos | pesado por | decide | PIMC menos la red | win rate (red sola: 14,3 %) | jugadas cambiadas |
+|---|---|---|---|---|---|---|
+| `g72c` | 128 | la ronda | `z = 2` | −0,38 ± 0,16 | 14,1 % | 1,4 % |
+| `g72d` | 128 | la ronda | `z = 1` | −0,57 ± 0,20 | 14,5 % | 2,2 % |
+
+**Con 7 jugadores todavía no gana** (33 minutos cada una). El peso se concentra en pocos repartos (12
+efectivos de 64 en una prueba chica, contra 34 con 2 jugadores): siguen `z = 0,5`, el peso suavizado
+(`--temperature 2`) y 256 repartos (`g72h`, `g72t`, `g72s`, `g72u`).

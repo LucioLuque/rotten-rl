@@ -28,3 +28,5 @@ g72h --script scripts/search/analyze_decisions.py --mode play --formats --run ~/
 g72t --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 256 --samples 128 --infer history --z 1 --temperature 2 --out ~/scratch/pimc/g72t.md
 g72s --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 256 --samples 256 --infer history --z 1 --out ~/scratch/pimc/g72s.md
 g72u --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 256 --samples 256 --infer history --z 1 --temperature 2 --out ~/scratch/pimc/g72u.md
+# 01:10: g20l (z 0,5, 512) +6,08 y 56,0 %, sigue subiendo con los repartos: 1024.
+g20n --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 1024 --samples 1024 --infer history --z 0.5 --out ~/scratch/pimc/g20n.md
