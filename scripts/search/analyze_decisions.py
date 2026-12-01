@@ -83,11 +83,16 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
          temperature=1.0, formats=False):
     """PIMC in seat `seat`, the agent elsewhere, against the agent everywhere, on the same deals.
     Returns (float[n, B]: (PIMC's match points over the rivals' mean) - (the agent's, same seat),
-    float[n, B]: share of PIMC's decisions that differ from the network's).
+    float[n, B]: share of PIMC's decisions that differ from the network's, and float[2, n, B]: the
+    seat's win (1 / number tied at the top) with PIMC and with the network alone).
     phase: "all" (PIMC bids and plays), "play" (the network bids, PIMC plays the cards) or "bid".
     infer: how the sampled deals are weighted (pimc.sample_values). z: None = plain PIMC (its best
     action); a number = pimc.decide (the network's action unless PIMC's gain passes z SEs + margin)."""
     T = match_length(n, formats)
+
+    def win(state, seat):
+        top = state.scores == state.scores.max()
+        return top[seat] / top.sum()
 
     def pimc_act(state, k):
         if z is None:
@@ -105,23 +110,23 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
             state, r = jg.step(state, b)
             return state, (r[seat], use, use & (b != a))
         s = new_match(k_deal, n, formats)
-        _, (r, used, changed) = jax.lax.scan(one_step, s, jax.random.split(k_run, T))
-        return r.sum() * POINTS, changed.sum() / jnp.maximum(used.sum(), 1)
+        end, (r, used, changed) = jax.lax.scan(one_step, s, jax.random.split(k_run, T))
+        return r.sum() * POINTS, changed.sum() / jnp.maximum(used.sum(), 1), win(end, seat)
 
     def run_net(k_deal, seat):
         def one_step(state, _):
             state, r = jg.step(state, greedy(params, state))
             return state, r[seat]
         s = new_match(k_deal, n, formats)
-        _, r = jax.lax.scan(one_step, s, None, length=T)
-        return r.sum() * POINTS
+        end, r = jax.lax.scan(one_step, s, None, length=T)
+        return r.sum() * POINTS, win(end, seat)
 
     def per_deal(k):
         k_deal, k_run = jax.random.split(k)
         seats = jnp.arange(n)
-        with_p, changed = jax.vmap(lambda s: run_pimc(k_deal, k_run, s))(seats)
-        base = jax.vmap(lambda s: run_net(k_deal, s))(seats)
-        return with_p - base, changed
+        with_p, changed, win_p = jax.vmap(lambda s: run_pimc(k_deal, k_run, s))(seats)
+        base, win_b = jax.vmap(lambda s: run_net(k_deal, s))(seats)
+        return with_p - base, changed, jnp.stack([win_p, win_b])
 
     # In chunks of matches, so the rollouts of a chunk fit in memory (the same deals whatever the
     # chunk size: each match keeps its key).
@@ -129,9 +134,10 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
     chunk = max(1, CHUNK_STATES // (n * samples * pimc.MAX_LEGAL))
     f = jax.jit(jax.vmap(per_deal))
     parts = [f(keys[i:i + chunk]) for i in range(0, matches, chunk)]
-    diff = np.concatenate([np.asarray(d) for d, _ in parts])
-    changed = np.concatenate([np.asarray(c) for _, c in parts])
-    return diff.T, changed.T
+    diff = np.concatenate([np.asarray(d) for d, _, _ in parts])
+    changed = np.concatenate([np.asarray(c) for _, c, _ in parts])
+    wins = np.concatenate([np.asarray(w) for _, _, w in parts])          # [B, 2, n]
+    return diff.T, changed.T, wins.transpose(1, 2, 0)
 
 
 def table(rows, header):
@@ -165,7 +171,7 @@ def report_analyze(rec, name, n, matches, samples):
 
 
 def report_play(diff, name, n, matches, samples, phase="all", infer="none", z=None, margin=0.0,
-                changed=None):
+                changed=None, wins=None):
     rows = [[f"asiento {k + 1}", f"{diff[k].mean():+.2f} ± {diff[k].std() / np.sqrt(matches):.2f}"]
             for k in range(n)]
     allv = diff.ravel()
@@ -182,7 +188,11 @@ def report_play(diff, name, n, matches, samples, phase="all", infer="none", z=No
         "la red en ese asiento, con los mismos repartos y los mismos rivales (la red).", "",
         table(rows, ["", "PIMC menos la red (puntos por partida)"]), "",
         "" if changed is None else
-        f"Decisiones de PIMC distintas de las de la red: {changed.mean():.1%}.", ""])
+        f"Decisiones de PIMC distintas de las de la red: {changed.mean():.1%}.", "",
+        "" if wins is None else
+        f"Win rate del asiento: con PIMC {wins[0].mean():.3f}, con la red sola {wins[1].mean():.3f} "
+        f"(empate 1/{n} = {1 / n:.3f}); diferencia {wins[0].mean() - wins[1].mean():+.3f} ± "
+        f"{(wins[0] - wins[1]).std() / np.sqrt(wins[0].size):.3f}.", ""])
 
 
 def main():
@@ -221,10 +231,10 @@ def main():
         text = report_analyze(analyze(params, a.players, a.matches, a.samples, key, a.formats),
                               name, a.players, a.matches, a.samples)
     else:
-        diff, changed = play(params, a.players, a.matches, a.samples, key, a.phase, infer, a.z,
-                             a.margin / POINTS, a.temperature, a.formats)
+        diff, changed, wins = play(params, a.players, a.matches, a.samples, key, a.phase, infer,
+                                   a.z, a.margin / POINTS, a.temperature, a.formats)
         text = report_play(diff, name, a.players, a.matches, a.samples, a.phase, infer, a.z,
-                           a.margin / POINTS, changed)
+                           a.margin / POINTS, changed, wins)
     text += f"\n({time.perf_counter() - t0:.0f} s)\n"
     print(text)
     if a.out:
