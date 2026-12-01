@@ -95,10 +95,13 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
         return top[seat] / top.sum()
 
     def pimc_act(state, k):
+        """(action, effective number of deals of the check; NaN for plain PIMC)."""
         if z is None:
-            return pimc.pimc_action(params, state, k, samples, infer=infer, temperature=temperature)
-        return pimc.decide(params, state, k, samples, infer=infer, z=z, margin=margin,
-                           temperature=temperature)[0]
+            return (pimc.pimc_action(params, state, k, samples, infer=infer,
+                                     temperature=temperature), jnp.float32(jnp.nan))
+        a, info = pimc.decide(params, state, k, samples, infer=infer, z=z, margin=margin,
+                              temperature=temperature)
+        return a, info["ess"]
 
     def run_pimc(k_deal, k_run, seat):
         def one_step(state, k):
@@ -106,12 +109,14 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
             mine = {"all": True, "play": state.phase == jg.PLAYING,
                     "bid": state.phase == jg.BIDDING}[phase]
             use = (state.current == seat) & mine & ~jg.is_terminal(state)
-            b = jnp.where(use, pimc_act(state, k), a)
+            pa, ess = pimc_act(state, k)
+            b = jnp.where(use, pa, a)
             state, r = jg.step(state, b)
-            return state, (r[seat], use, use & (b != a))
+            return state, (r[seat], use, use & (b != a), jnp.where(use, ess, 0.0))
         s = new_match(k_deal, n, formats)
-        end, (r, used, changed) = jax.lax.scan(one_step, s, jax.random.split(k_run, T))
-        return r.sum() * POINTS, changed.sum() / jnp.maximum(used.sum(), 1), win(end, seat)
+        end, (r, used, changed, ess) = jax.lax.scan(one_step, s, jax.random.split(k_run, T))
+        nu = jnp.maximum(used.sum(), 1)
+        return (r.sum() * POINTS, jnp.stack([changed.sum() / nu, ess.sum() / nu]), win(end, seat))
 
     def run_net(k_deal, seat):
         def one_step(state, _):
@@ -135,9 +140,9 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
     f = jax.jit(jax.vmap(per_deal))
     parts = [f(keys[i:i + chunk]) for i in range(0, matches, chunk)]
     diff = np.concatenate([np.asarray(d) for d, _, _ in parts])
-    changed = np.concatenate([np.asarray(c) for _, c, _ in parts])
+    changed = np.concatenate([np.asarray(c) for _, c, _ in parts])      # [B, n, 2]: changed, ess
     wins = np.concatenate([np.asarray(w) for _, _, w in parts])          # [B, 2, n]
-    return diff.T, changed.T, wins.transpose(1, 2, 0)
+    return diff.T, changed.transpose(2, 1, 0), wins.transpose(1, 2, 0)
 
 
 def table(rows, header):
@@ -188,7 +193,10 @@ def report_play(diff, name, n, matches, samples, phase="all", infer="none", z=No
         "la red en ese asiento, con los mismos repartos y los mismos rivales (la red).", "",
         table(rows, ["", "PIMC menos la red (puntos por partida)"]), "",
         "" if changed is None else
-        f"Decisiones de PIMC distintas de las de la red: {changed.mean():.1%}.", "",
+        f"Decisiones de PIMC distintas de las de la red: {changed[0].mean():.1%}."
+        + ("" if np.isnan(changed[1]).any() else
+           f" Repartos efectivos por control (de {max(samples // 2, 1)}): {changed[1].mean():.1f}."),
+        "",
         "" if wins is None else
         f"Win rate del asiento: con PIMC {wins[0].mean():.3f}, con la red sola {wins[1].mean():.3f} "
         f"(empate 1/{n} = {1 / n:.3f}); diferencia {wins[0].mean() - wins[1].mean():+.3f} ± "
