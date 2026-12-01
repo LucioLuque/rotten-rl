@@ -160,3 +160,49 @@ muchas más restricciones), así que se desperdician. 33 minutos cada una con 12
    usarlo en `play.py`.
 3. **3 a 6 jugadores**: con la mejor receta de 2 (`z = 0,5`, 512 repartos), para ver hasta cuántos
    jugadores sirve.
+
+## 1/12: repartos que respetan todo lo jugado y cada cambio juzgado con las cartas reales
+
+**Repartos (`--sampler constrained`, `sample_hands_constrained`).** Antes se inventaba un reparto al
+azar y se descartaba si le daba a alguien un palo que no siguió; tras 32 intentos fallidos se usaba
+uno imposible igual. Además no usaba "no tiró triunfo teniendo que fallar, así que no tiene triunfo".
+Ahora `known_voids` deduce los dos (de en qué baza se jugó cada carta y quién salió) y cada rival recibe
+solo cartas que puede tener: las que no vio nadie, menos las de palos que se sabe que no tiene. Se
+reparte primero al más restringido. Lo que dijo con los cantos no es seguro (es probable, no
+obligatorio), así que eso sigue entrando como peso, no como restricción. Con 7 jugadores, el reparto
+viejo tenía 11,6 % de repartos imposibles; el nuevo, 0 %. Los repartos efectivos casi no cambian (12 →
+14 de 64): la concentración viene sobre todo de pesar por los cantos y las jugadas.
+
+**Cada cambio, juzgado con las cartas reales.** En cada jugada en que PIMC cambia lo que hacía la red,
+la ronda se juega dos veces desde ahí, con las cartas reales: con la jugada de PIMC y con la de la red
+(el resto, la red en los dos casos). Se reporta cuántos cambios mejoraron o empeoraron los puntos de la
+ronda, y si cumplió el canto solo con PIMC, solo con la red o con las dos, separado en cantos y cartas
+(y cartas cuando le faltaban bazas o cuando ya no quería más).
+
+**Tiempo de una jugada** (`--mode time`, una decisión por vez, GPU de la -14, repartos que respetan
+todo, `z = 0,5`):
+
+| | 128 repartos | 512 | 1024 |
+|---|---|---|---|
+| 2 jugadores, carta | 4 ms | 6 ms | 7 ms |
+| 2 jugadores, canto | 8 ms | 9 ms | 10 ms |
+| 7 jugadores, carta | 16 ms | 20 ms | 25 ms |
+| 7 jugadores, canto | 17 ms | 22 ms | 27 ms |
+
+Jugando en vivo sobra tiempo para muchos más repartos que en las pruebas (que juegan miles de partidas
+a la vez). Necesita JAX: en la GPU del lab; el servidor no puede correr JAX (CPU sin AVX2).
+
+**Cola `queue47` (lanzada el 1/12 a las 08:44):** `g20o` (2 jugadores, 1024 repartos, contra `g20n`),
+`g72v`/`g72x` (7, 256 repartos, temperatura 2 y 4, contra `g72u`), `g30` … `g60` (3 a 6 jugadores),
+`g20p` (2, 2048 repartos) y `g72w` (7, 1024 repartos).
+
+### Ideas para simular mejor (anotadas el 1/12, sin probar)
+
+- **Resolver exacto el final de la ronda**: con 1 o 2 cartas por jugador, en cada reparto inventado se
+  pueden probar todas las jugadas de todos (cada uno elige lo mejor para él) en vez de que la red juegue
+  el resto. El último turno no hace falta: cada uno tiene una carta, no hay nada que decidir.
+- **Repartos equivalentes**: dos repartos que solo cambian cartas que no pueden afectar ninguna baza
+  (por ejemplo, cartas consecutivas del mismo palo en la misma mano) dan lo mismo; se podrían juntar.
+  Entre manos distintas no siempre: si esos dos jugadores tiran ese palo en la misma baza, cambia quién
+  gana. Más útil: sortear primero cuántas cartas de cada palo tiene cada uno (lo que más importa) y
+  después cuáles.
