@@ -90,6 +90,13 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
     action); a number = pimc.decide (the network's action unless PIMC's gain passes z SEs + margin)."""
     T = match_length(n, formats)
 
+    def round_points(state, new, seat):
+        """float[MAX_ROUNDS]: the seat's points of the round that `state` -> `new` closed (+1 so
+        that a round with 0 points is told from no round; 0 elsewhere)."""
+        closed = new.round_ptr != state.round_ptr
+        pts = (new.scores[seat] - state.scores[seat] + 1).astype(jnp.float32)
+        return jnp.where(closed & (jnp.arange(jg.MAX_ROUNDS) == state.round_ptr), pts, 0.0)
+
     def win(state, seat):
         top = state.scores == state.scores.max()
         return top[seat] / top.sum()
@@ -132,8 +139,9 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
                        bidding=ch & (state.phase == jg.BIDDING),
                        wanted=ch & (state.phase == jg.PLAYING)
                        & (state.tricks_won[seat] < state.bids[seat]))
-            state, r = jg.step(state, b)
-            return state, (r[seat], use, ess, imp, rec)
+            new, r = jg.step(state, b)
+            rec["round_points"] = round_points(state, new, seat)
+            return new, (r[seat], use, ess, imp, rec)
         s = new_match(k_deal, n, formats)
         end, (r, used, ess, imp, rec) = jax.lax.scan(one_step, s, jax.random.split(k_run, T))
         nu = jnp.maximum(used.sum(), 1)
@@ -143,17 +151,20 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
 
     def run_net(k_deal, seat):
         def one_step(state, _):
-            state, r = jg.step(state, greedy(params, state))
-            return state, r[seat]
+            new, r = jg.step(state, greedy(params, state))
+            return new, (r[seat], round_points(state, new, seat))
         s = new_match(k_deal, n, formats)
-        end, r = jax.lax.scan(one_step, s, None, length=T)
-        return r.sum() * POINTS, win(end, seat)
+        end, (r, rp) = jax.lax.scan(one_step, s, None, length=T)
+        return r.sum() * POINTS, win(end, seat), rp.sum(axis=0)
 
     def per_deal(k):
         k_deal, k_run = jax.random.split(k)
         seats = jnp.arange(n)
         with_p, changed, win_p, rec = jax.vmap(lambda s: run_pimc(k_deal, k_run, s))(seats)
-        base, win_b = jax.vmap(lambda s: run_net(k_deal, s))(seats)
+        base, win_b, rp_net = jax.vmap(lambda s: run_net(k_deal, s))(seats)
+        rec["round_points_net"] = rp_net
+        rec["round_points"] = rec["round_points"].sum(axis=1)             # [n, R]
+        rec["round_h"] = jnp.broadcast_to(new_match(k_deal, n, formats).round_h, (n, jg.MAX_ROUNDS))
         return with_p - base, changed, jnp.stack([win_p, win_b]), rec
 
     # In chunks of matches, so the rollouts of a chunk fit in memory (the same deals whatever the
@@ -257,6 +268,30 @@ def report_changes(recs):
                      "cumple solo con PIMC", "cumple solo con la red", "cumple con las dos"]), ""])
 
 
+def report_rounds(recs):
+    """Round by round, the same hands with PIMC in the seat for the whole round and with the
+    network alone (the duplicate run): the seat's points in that round and whether it made its bid.
+    The deal of each round does not depend on the earlier play, so the two runs see the same cards
+    (only the scores, which the networks see, may differ)."""
+    rp, rn, h = recs["round_points"] - 1, recs["round_points_net"] - 1, recs["round_h"]
+    live = (recs["round_points"] > 0) & (recs["round_points_net"] > 0)
+    rows = []
+    for label, m in [("todas", live)] + [(f"mano de {k}", live & (h == k)) for k in range(1, 8)]:
+        if m.sum() == 0:
+            continue
+        d, mp, mn = (rp - rn)[m], rp[m] >= 10, rn[m] >= 10
+        rows.append([label, f"{m.sum():,}", f"{(d > 0).mean():.1%}", f"{(d < 0).mean():.1%}",
+                     f"{d.mean():+.2f} ± {d.std() / np.sqrt(d.size):.2f}",
+                     f"{mp.mean():.1%}", f"{mn.mean():.1%}",
+                     f"{(mp & ~mn).mean():.1%}", f"{(mn & ~mp).mean():.1%}"])
+    return "\n".join([
+        "Ronda por ronda: las mismas cartas jugando toda la ronda con PIMC en el asiento y con la red "
+        "sola (los puntos de la ronda del asiento, sin restar los de los rivales).", "",
+        table(rows, ["", "rondas", "mejor con PIMC", "peor con PIMC", "puntos (PIMC − red)",
+                     "cumple con PIMC", "cumple con la red", "solo con PIMC", "solo con la red"]),
+        ""])
+
+
 def report_play(diff, name, n, matches, samples, phase="all", infer="none", z=None, margin=0.0,
                 changed=None, wins=None, recs=None, sampler="rejection"):
     rows = [[f"asiento {k + 1}", f"{diff[k].mean():+.2f} ± {diff[k].std() / np.sqrt(matches):.2f}"]
@@ -285,7 +320,8 @@ def report_play(diff, name, n, matches, samples, phase="all", infer="none", z=No
         f"Win rate del asiento: con PIMC {wins[0].mean():.3f}, con la red sola {wins[1].mean():.3f} "
         f"(empate 1/{n} = {1 / n:.3f}); diferencia {wins[0].mean() - wins[1].mean():+.3f} ± "
         f"{(wins[0] - wins[1]).std() / np.sqrt(wins[0].size):.3f}.", "",
-        "" if recs is None else report_changes(recs)])
+        "" if recs is None else report_changes(recs),
+        "" if recs is None or "round_points_net" not in recs else report_rounds(recs)])
 
 
 def main():
