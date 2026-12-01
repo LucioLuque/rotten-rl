@@ -175,7 +175,7 @@ red (torneos en CPU, `play.py`) usan la que corresponde a su cantidad de entrada
 legales, observación extendida de todos, recompensas); pasa en la -14.
 
 **`play.py` (26/11):** `--players N` carga por defecto el agente de esa cantidad de jugadores
-(`data/agents/<N>p`, la semilla 0 de `m20` … `m72`, copiados con `scripts/agents/export_agents.py`);
+(`data/agents/<N>p`, la semilla 0 de `m20` … `m72`; desde el 30/11, de `w20` … `w72`, red de 256, `docs/efficiency/`; copiados con `scripts/agents/export_agents.py`);
 `--format` elige la escalera (`clasica`, `comun` (por defecto, 1..7,7..1), `doble` (1..7,7\*,6..1,7,7\*),
 `bajada` (1..7,7\*,6\*..1\*) o una propia) y `--no_repeat_bid` la regla. En las rondas sin triunfo el
 mensaje lo dice.

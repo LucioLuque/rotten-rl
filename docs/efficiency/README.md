@@ -56,3 +56,7 @@ como candidatos a reemplazar a `m20` … `m72` en `data/agents/` para jugar (pen
 cada vez más el motor del juego; estimo 1,2 a 1,4 veces, sin medir) y al jugar ya no hace falta. Se
 prueba solo si en la etapa G PIMC necesita más velocidad y lo que cuesta es evaluar la red: primero
 `w20` y `w72` con `--hidden 128,128` (~5 a 6 horas de lab), con el mismo criterio de empate (0,3).
+
+**30/11: los de 256 pasan a ser los agentes para jugar** (`data/agents/<n>p`, semilla 0 de `w20` …
+`w72`, `scripts/agents/export_agents.py`): empatan o quedan apenas arriba de los de 512 y cuestan ~4
+veces menos por jugada.

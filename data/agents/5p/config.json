@@ -4,8 +4,8 @@
   "players": 5,
   "players_mix": [],
   "hidden_layers_sizes": [
-    "512",
-    "512"
+    "256",
+    "256"
   ],
   "num_train_episodes": 24000000,
   "ppo_rollout_episodes": 512,
@@ -36,7 +36,7 @@
     "players": 5,
     "games": 24000000,
     "rollout_games": 512,
-    "hidden": "512,512",
+    "hidden": "256,256",
     "learning_rate": 0.0003,
     "ent_coef": 0.08,
     "epochs": 2,
@@ -61,7 +61,8 @@
     "formats": true,
     "players_mix": "",
     "ent_by_players": "",
-    "obs_bf16": false
+    "obs_bf16": false,
+    "mix_balance": "games"
   },
   "opponent_dir": null
 }

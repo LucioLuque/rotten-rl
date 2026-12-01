@@ -15,9 +15,11 @@ import os
 import re
 import shutil
 
-AGENTS = {2: "m20_jaxppo2p_formats_ent0.06_24M", 3: "m30_jaxppo3p_formats_ent0.06_24M",
-          4: "m40_jaxppo4p_formats_ent0.06_24M", 5: "m50_jaxppo5p_formats_ent0.08_24M",
-          6: "m60_jaxppo6p_formats_ent0.1_24M", 7: "m72_jaxppo7p_formats_ent0.1_24M_bf16"}
+# Since 30/11 the networks of 256 (docs/efficiency/): they tie with the ones of 512 (m20 ... m72) or
+# are slightly better, and cost ~4 times less per evaluation.
+AGENTS = {2: "w20_jaxppo2p_formats_h256_24M", 3: "w30_jaxppo3p_formats_h256_24M",
+          4: "w40_jaxppo4p_formats_h256_24M", 5: "w50_jaxppo5p_formats_h256_24M",
+          6: "w60_jaxppo6p_formats_h256_24M", 7: "w72_jaxppo7p_formats_h256_24M"}
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "data", "agents")
 
 
