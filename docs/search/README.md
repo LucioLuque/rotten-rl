@@ -248,6 +248,8 @@ descartada; arreglar conserva lo que encaja y fuerza la carta que se va a tirar.
 |---|---|---|---|---|---|---|
 | `g20o` | 2 | 1024 | `z = 0,5` | +7,40 ± 0,45 | 57,3 % (50,0 %) | 9,3 % |
 | `g72v` | 7 | 256, temperatura 2 | `z = 1` | +0,15 ± 0,17 | 15,1 % (14,3 %) | 1,7 % |
+| `g72x` | 7 | 256, temperatura 4 | `z = 1` | **+0,80 ± 0,16** | **15,8 %** (14,3 %) | 1,6 % |
+| `g72q` | 7 | 256, temperatura 2, solo cartas | `z = 1` | +0,45 ± 0,14 | 15,1 % (14,3 %) | 1,8 % |
 
 Cada cambio, juzgado con las cartas reales:
 
@@ -257,3 +259,10 @@ Cada cambio, juzgado con las cartas reales:
 - **7 jugadores (`g72v`)**: las cartas mejoran (+0,38 ± 0,12; cuando le faltaban bazas, +0,68) y **los
   cantos empeoran** (−0,80 ± 0,42: cumple solo con la red el 31 %, solo con PIMC el 20 %). Por eso se
   agregaron `g72q` (PIMC solo en las cartas, canta la red) y `g72p` (lo mismo con partículas).
+
+**12:30, primera ganancia clara con 7 jugadores (`g72x`): suavizar más el peso** (temperatura 4)
+da +0,80 ± 0,16 por partida y 15,8 % de win rate contra 14,3 % (+1,5 ± 0,5 puntos). Los repartos
+efectivos suben a 34 de 128, los cantos dejan de empeorar (−0,10 por cambio, neutro) y las cartas
+mejoran más (+0,80; +1,20 cuando le faltaban bazas). PIMC solo en las cartas con temperatura 2
+(`g72q`) da menos (+0,45). Siguen temperatura 8 (`g72y`), temperatura 4 con partículas (`g72z`) y 2
+jugadores con temperatura 2 (`g20t`).
