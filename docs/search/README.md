@@ -252,6 +252,7 @@ descartada; arreglar conserva lo que encaja y fuerza la carta que se va a tirar.
 | `g72q` | 7 | 256, temperatura 2, solo cartas | `z = 1` | +0,45 ± 0,14 | 15,1 % (14,3 %) | 1,8 % |
 | `g72p` | 7 | 256 + 256 partículas, temperatura 2, solo cartas | `z = 1` | **+0,85 ± 0,14** | **16,0 %** (14,3 %) | 3,0 % |
 | `g72y` | 7 | 256, temperatura 8 | `z = 1` | +0,78 ± 0,16 | 15,7 % (14,3 %) | 1,9 % |
+| `g72z` | 7 | 256 + 256 partículas, temperatura 4 | `z = 1` | **+1,07 ± 0,18** | **16,4 %** (14,3 %) | 3,2 % |
 
 Cada cambio, juzgado con las cartas reales:
 
@@ -276,3 +277,8 @@ partículas (`g72r`), quedó en la cola.
 
 **15:50, temperatura 8 (`g72y`) = temperatura 4**: +0,78 y 15,7 % (repartos efectivos 46 de 128). Suavizar
 ayuda hasta 4 y ahí se estabiliza.
+
+**18:05, partículas con temperatura 4 (`g72z`): la mejor con 7 jugadores**: +1,07 ± 0,18 por partida y
+16,4 % de win rate (+2,1 ± 0,6 puntos), contra +0,80 y 15,8 % sin partículas (`g72x`). Repartos efectivos
+116 de 256 (45 %). Los cantos, neutros (+0,08 por cambio); las cartas, +0,53. Falta el control justo
+(`g72r`, 512 repartos sin partículas, solo cartas, temperatura 2) para separar partículas de cantidad.
