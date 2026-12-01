@@ -10,3 +10,6 @@ g72c --script scripts/search/analyze_decisions.py --mode play --formats --run ~/
 g72d --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 256 --samples 128 --infer history --z 1 --out ~/scratch/pimc/g72d.md
 g72e --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 256 --samples 128 --infer none --z 2 --out ~/scratch/pimc/g72e.md
 g72a --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 256 --samples 64 --out ~/scratch/pimc/g72a.md
+# 23:05: g20a y g20b otra vez, con win rate (las primeras salieron sin).
+g20aw --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 1024 --samples 64 --out ~/scratch/pimc/g20aw.md
+g20bw --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 1024 --samples 128 --infer history --out ~/scratch/pimc/g20bw.md
