@@ -21,12 +21,19 @@ cantos (solo usa los palos que faltan) y en cada reparto inventado juega como si
 ("strategy fusion"). En Wizard la búsqueda dentro del agente no lo mejoró (`docs/bibliografia.md`),
 por eso primero va como rival y analizador.
 
-## Código
+## Código (`rotten_rl/search/`, reorganizado el 1/12)
 
-- `rotten_rl/search/pimc.py`: `sample_hands` (reparto coherente; rechaza los que le dan a alguien un
-  palo que se sabe que no tiene, hasta 32 intentos), `rollout_round` (juega hasta el final de la ronda
-  con la red), `action_values` (valor de cada jugada legal, como máximo 8) y `pimc_action`. Todo en
-  JAX, vectorizado sobre repartos y jugadas.
+Todo en JAX, vectorizado sobre repartos y jugadas:
+
+| Módulo | Qué hace |
+|---|---|
+| `knowledge.py` | Qué sabe el jugador: cartas que no ve, cuántas tiene cada uno, palos que se sabe que no tiene (`known_voids`: no siguió, o no tiró triunfo teniendo que fallar) y qué cartas puede tener cada uno (`can_hold`) |
+| `policy.py` | La red como la usa la búsqueda: la observación con la que se entrenó, logits legales, probabilidad de una jugada |
+| `deals.py` | Inventar y arreglar repartos. `complete_hands` es la base de todo: completa las manos con cartas que cada uno puede tener, primero el más restringido. Sobre eso, `sample_hands_constrained` (reparto nuevo) y `repair` (arreglar una partícula). `sample_hands` es el muestreador del 16/11, para comparar |
+| `likelihood.py` | Qué tan probable hace un reparto lo que hicieron los demás en la ronda (`history_log_likelihood`, `bid_log_likelihood`) |
+| `rollout.py` | Jugar el resto de la ronda con la red |
+| `particles.py` | El filtro de partículas sobre las manos ocultas a lo largo de la ronda |
+| `pimc.py` | PIMC: `draw_deals` (repartos nuevos y partículas, con sus pesos), `deal_values`, `decide` (cambia la jugada de la red solo con margen), `pimc_action` |
 - `tests/test_search_pimc.py`: los repartos respetan lo que sabe el jugador, la simulación coincide
   con un loop común y los valores cubren exactamente las jugadas legales (6 tests, pasan en la -14).
 - `scripts/search/analyze_decisions.py`:
@@ -206,3 +213,47 @@ a la vez). Necesita JAX: en la GPU del lab; el servidor no puede correr JAX (CPU
   Entre manos distintas no siempre: si esos dos jugadores tiran ese palo en la misma baza, cambia quién
   gana. Más útil: sortear primero cuántas cartas de cada palo tiene cada uno (lo que más importa) y
   después cuáles.
+
+## 1/12: filtro de partículas
+
+Un PIMC que vuelve a inventar todos los repartos en cada jugada desperdicia la mayoría con 7 jugadores
+(los que no encajan con lo que cantaron y jugaron los rivales casi no cuentan). El filtro
+(`particles.py`) los sigue a lo largo de la ronda, como el de un robot que se localiza:
+
+- **Partícula** = un reparto posible (las manos de los rivales). Al empezar la ronda, repartos nuevos
+  que respetan lo que se sabe, todos con el mismo peso.
+- **Cada jugada de un rival es una medición.** Primero se **arregla** cada partícula para que
+  coincida con lo que se sabe después de esa jugada (la carta que tiró pasa a su mano; si mostró que
+  no tiene un palo, esas cartas salen de su mano), cambiando lo menos posible (`deals.repair`). Después
+  su peso se multiplica por la probabilidad que la red le da a esa jugada con esa mano.
+- **Remuestreo**: cuando el peso se concentra en pocas, se copian las pesadas y se descartan las
+  livianas; cada copia cambia un par de cartas al azar (respetando lo que se sabe) para no quedar
+  iguales.
+- **Al decidir**, PIMC simula las partículas **más** los repartos nuevos de siempre. Como las
+  partículas ya están concentradas en los repartos probables, el peso de cada reparto se calcula con
+  la "heurística de balance" (muestreo de importancia con varias fuentes): así un reparto probable no
+  cuenta dos veces. El filtro solo decide qué repartos se simulan, no cuánto pesa cada uno.
+
+Prueba chica (7 jugadores, 128 repartos + 128 partículas, 8 partidas por asiento): repartos efectivos
+44 de 128 en el control (34 %), contra ~22 % sin partículas. Actualizar las partículas tras cada
+jugada de un rival: 2 ms; decidir con 512 repartos + 512 partículas: 48 ms (GPU).
+
+Tests (`tests/test_search_deals.py`, `test_search_pimc.py`, `test_search_particles.py`, 33, pasan en la
+-14): las partículas siempre respetan lo que se sabe; una partícula con las manos reales nunca queda
+descartada; arreglar conserva lo que encaja y fuerza la carta que se va a tirar.
+
+## 1/12: resultados de `queue47` (repartos que respetan todo lo jugado)
+
+| | jugadores | repartos | decide | PIMC menos la red | win rate (red sola) | jugadas cambiadas |
+|---|---|---|---|---|---|---|
+| `g20o` | 2 | 1024 | `z = 0,5` | +7,40 ± 0,45 | 57,3 % (50,0 %) | 9,3 % |
+| `g72v` | 7 | 256, temperatura 2 | `z = 1` | +0,15 ± 0,17 | 15,1 % (14,3 %) | 1,7 % |
+
+Cada cambio, juzgado con las cartas reales:
+
+- **2 jugadores (`g20o`)**: de 13.855 cambios, 24 % mejoró la ronda y 15 % la empeoró (el resto, igual);
+  la ganancia está en las cartas (+1,21 puntos de ronda por cambio; 20 % mejor, 9 % peor), tanto cuando
+  le faltaban bazas como cuando ya no quería más. Los cantos, casi neutros (+0,49; 38 % y 36 %).
+- **7 jugadores (`g72v`)**: las cartas mejoran (+0,38 ± 0,12; cuando le faltaban bazas, +0,68) y **los
+  cantos empeoran** (−0,80 ± 0,42: cumple solo con la red el 31 %, solo con PIMC el 20 %). Por eso se
+  agregaron `g72q` (PIMC solo en las cartas, canta la red) y `g72p` (lo mismo con partículas).
