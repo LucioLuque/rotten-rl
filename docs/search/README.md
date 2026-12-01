@@ -123,15 +123,16 @@ asiento, empate 50 %):
 | `g20j` | 256 | la ronda | `z = 1` | +4,81 ± 0,35 | 54,7 % | 4,6 % |
 | `g20k` | 256 | la ronda | `z = 0,5` | +5,36 ± 0,41 | 54,7 % | 7,3 % |
 | `g20m` | 512 | la ronda | `z = 1` | +5,83 ± 0,36 | 54,8 % | 5,6 % |
-| `g20l` | 512 | la ronda | `z = 0,5` | **+6,08 ± 0,42** | **56,0 %** | 8,2 % |
+| `g20l` | 512 | la ronda | `z = 0,5` | +6,08 ± 0,42 | 56,0 % | 8,2 % |
+| `g20n` | 1024 | la ronda | `z = 0,5` | **+7,39 ± 0,45** | **57,4 %** | 9,3 % |
 
-**Con 2 jugadores, PIMC ya le gana a la red**: +6,1 por partida y 56,0 % de win rate con 512 repartos
-(win rate ± 0,8 puntos). Repartos efectivos: la mitad de los del control (64 de 128, 127 de 256).
+**Con 2 jugadores, PIMC le gana a la red**: +7,4 por partida y 57,4 % de win rate con 1024 repartos
+(win rate ± 0,9 puntos), y sigue subiendo con los repartos (128 → 1024: 54,4 → 57,4 %). Repartos efectivos: la mitad de los del control (64 de 128, 127 de 256).
 Lo esencial es pesar los repartos por todo lo jugado en la ronda (sin eso, con o sin margen, no gana:
 `g20a`, `g20e`). Cambiar la jugada solo con margen ayuda (`g20d`/`g20h` contra `g20b`), y más repartos
 también (`g20j` contra `g20d`). El margen justo está entre `z = 0,5` y `z = 1`. Tiempo: con 128 repartos,
 1024 partidas por asiento en 3 minutos de GPU (todas a la vez); una sola partida en vivo, mucho menos.
-Sigue 1024 repartos (`g20n`).
+1024 repartos: 23 minutos de GPU para 2048 partidas a la vez.
 
 ### Resultados con 7 jugadores (`w72`, 256 partidas por asiento)
 
@@ -139,7 +140,23 @@ Sigue 1024 repartos (`g20n`).
 |---|---|---|---|---|---|---|
 | `g72c` | 128 | la ronda | `z = 2` | −0,38 ± 0,16 | 14,1 % | 1,4 % |
 | `g72d` | 128 | la ronda | `z = 1` | −0,57 ± 0,20 | 14,5 % | 2,2 % |
+| `g72h` | 128 | la ronda | `z = 0,5` | −1,02 ± 0,23 | 14,5 % | 3,0 % |
+| `g72t` | 128 | la ronda, temperatura 2 | `z = 1` | −0,13 ± 0,18 | 14,9 % | 1,9 % |
+| `g72s` | 256 | la ronda | `z = 1` | −0,23 ± 0,18 | 14,4 % | 1,9 % |
+| `g72u` | 256 | la ronda, temperatura 2 | `z = 1` | +0,17 ± 0,17 | 15,0 % | 1,7 % |
 
-**Con 7 jugadores todavía no gana** (33 minutos cada una). El peso se concentra en pocos repartos (12
-efectivos de 64 en una prueba chica, contra 34 con 2 jugadores): siguen `z = 0,5`, el peso suavizado
-(`--temperature 2`) y 256 repartos (`g72h`, `g72t`, `g72s`, `g72u`).
+**Con 7 jugadores todavía no gana**: lo mejor (`g72u`, 256 repartos y peso suavizado) empata (+0,17 ±
+0,17; win rate +0,7 ± 0,5 puntos). Más repartos y suavizar ayudan, arriesgar más (`z = 0,5`) empeora.
+Los repartos efectivos son pocos (12 a 25 de 64 a 128, contra la mitad con 2 jugadores) y la temperatura
+casi no los sube: creo que muchos repartos inventados son imposibles por lo ya jugado (con 6 rivales hay
+muchas más restricciones), así que se desperdician. 33 minutos cada una con 128 repartos, 64 con 256.
+
+### Próximos pasos (1/12)
+
+1. **Repartir mejor con 7 jugadores**: inventar los repartos respetando lo ya jugado (por ejemplo,
+   repartir de a una carta pesando por la red, o descartar los imposibles antes de simular) para no
+   desperdiciarlos; después, más repartos.
+2. **2 jugadores**: ver dónde se estanca (2048 repartos) y medir cuánto tarda una jugada en vivo, para
+   usarlo en `play.py`.
+3. **3 a 6 jugadores**: con la mejor receta de 2 (`z = 0,5`, 512 repartos), para ver hasta cuántos
+   jugadores sirve.

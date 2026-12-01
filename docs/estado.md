@@ -267,6 +267,11 @@ contra el mejor modelo de 2 jugadores, y `f20`/`f22` están en la -19. Ver `docs
 
 ### Qué sigue (16/11/2026 07:00)
 
+> **1/12 04:47: primera noche de la etapa G** (`docs/search/README.md`). Con 2 jugadores PIMC le gana a
+> la red: +7,4 por partida y 57,4 % de win rate (1024 repartos pesados por la ronda, cambia la jugada solo
+> con margen). Con 7, empata (pocos repartos efectivos). Próximo: repartir mejor con 7, ver el techo con 2
+> y probar 3 a 6. Lab libre, VPN apagada.
+
 > **30/11 22:55: empieza la etapa G** (PIMC como jugador, `docs/search/README.md`). Los agentes para
 > jugar pasan a ser los de 256 (`data/agents/`). Corre `queue46` en la -14: PIMC con los repartos pesados
 > por todo lo jugado en la ronda y que solo cambia la jugada de la red con margen, contra la red sola,
