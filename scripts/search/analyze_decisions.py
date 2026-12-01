@@ -36,6 +36,7 @@ from rotten_rl.jax_engine.ppo import from_torch_state_dict, match_length  # noqa
 from rotten_rl.search import pimc  # noqa: E402
 from rotten_rl.tournament_report import policy_file  # noqa: E402
 
+CHUNK_STATES = 2 ** 19                # rollout states per chunk of matches in play mode (memory)
 POINTS = jg.ROUND_SCORE_NORM          # relative round reward * 24 = points over the rivals' mean
 
 
@@ -122,8 +123,15 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
         base = jax.vmap(lambda s: run_net(k_deal, s))(seats)
         return with_p - base, changed
 
-    diff, changed = jax.jit(jax.vmap(per_deal))(jax.random.split(key, matches))
-    return np.asarray(diff).T, np.asarray(changed).T
+    # In chunks of matches, so the rollouts of a chunk fit in memory (the same deals whatever the
+    # chunk size: each match keeps its key).
+    keys = jax.random.split(key, matches)
+    chunk = max(1, CHUNK_STATES // (n * samples * pimc.MAX_LEGAL))
+    f = jax.jit(jax.vmap(per_deal))
+    parts = [f(keys[i:i + chunk]) for i in range(0, matches, chunk)]
+    diff = np.concatenate([np.asarray(d) for d, _ in parts])
+    changed = np.concatenate([np.asarray(c) for _, c in parts])
+    return diff.T, changed.T
 
 
 def table(rows, header):

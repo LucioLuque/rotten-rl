@@ -1,0 +1,12 @@
+# Etapa G (docs/search/): PIMC como jugador sobre los agentes de 256, contra la red sola en el mismo
+# asiento con los mismos repartos (duplicado). Todas con --seed 2026 (mismos repartos). 30/11.
+g20a --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 1024 --samples 64 --out ~/scratch/pimc/g20a.md
+g20b --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 1024 --samples 128 --infer history --out ~/scratch/pimc/g20b.md
+g20c --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 1024 --samples 128 --infer history --z 2 --out ~/scratch/pimc/g20c.md
+g20d --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 1024 --samples 128 --infer history --z 1 --out ~/scratch/pimc/g20d.md
+g20e --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 1024 --samples 128 --infer none --z 2 --out ~/scratch/pimc/g20e.md
+g20f --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 1024 --samples 256 --infer history --z 2 --out ~/scratch/pimc/g20f.md
+g72c --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 256 --samples 128 --infer history --z 2 --out ~/scratch/pimc/g72c.md
+g72d --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 256 --samples 128 --infer history --z 1 --out ~/scratch/pimc/g72d.md
+g72e --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 256 --samples 128 --infer none --z 2 --out ~/scratch/pimc/g72e.md
+g72a --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 256 --samples 64 --out ~/scratch/pimc/g72a.md
