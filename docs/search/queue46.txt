@@ -17,3 +17,9 @@ g72a --script scripts/search/analyze_decisions.py --mode play --formats --run ~/
 # 23:05: g20a y g20b otra vez, con win rate (las primeras salieron sin).
 g20aw --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 1024 --samples 64 --out ~/scratch/pimc/g20aw.md
 g20bw --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 1024 --samples 128 --infer history --out ~/scratch/pimc/g20bw.md
+# 23:33: más repartos ayudan (g20j: z 1 y 256, +4,81) y z 0,5 rinde más que 1 y 0 (g20h): z 0,5 con 256
+# y 512, z 1 con 512, y z 0,5 con 7 jugadores.
+g20k --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 1024 --samples 256 --infer history --z 0.5 --out ~/scratch/pimc/g20k.md
+g20l --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 1024 --samples 512 --infer history --z 0.5 --out ~/scratch/pimc/g20l.md
+g20m --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 1024 --samples 512 --infer history --z 1 --out ~/scratch/pimc/g20m.md
+g72h --script scripts/search/analyze_decisions.py --mode play --formats --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 256 --samples 128 --infer history --z 0.5 --out ~/scratch/pimc/g72h.md
