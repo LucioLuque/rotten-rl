@@ -104,3 +104,27 @@ común −8,3 ± 5,2 por partida (16 repartos por asiento); con los repartos pes
 
 Separa qué aporta cada arreglo: pesar los repartos (b contra a, c contra e) y no cambiar por ruido
 (c contra b), y cuánto conviene arriesgar (`z`) y muestrear (f contra c).
+
+### Resultados con 2 jugadores (`w20`, 30/11, 1024 partidas por asiento, mismos repartos)
+
+PIMC en un asiento contra la red sola en ese asiento (puntos por partida sobre el rival; win rate del
+asiento, empate 50 %):
+
+| | repartos | pesado por | decide | PIMC menos la red | win rate (red sola: 50,0 %) | jugadas cambiadas |
+|---|---|---|---|---|---|---|
+| `g20a` | 64 | nada | PIMC común | −6,76 ± 0,65 | (sin medir) | 23,9 % |
+| `g20b` | 128 | la ronda | PIMC común | +2,58 ± 0,63 | (sin medir) | 22,4 % |
+| `g20e` | 128 | nada | `z = 2` | +0,08 ± 0,23 | 50,0 % | 2,6 % |
+| `g20c` | 128 | la ronda | `z = 2` | +1,66 ± 0,18 | (sin medir) | 1,0 % |
+| `g20d` | 128 | la ronda | `z = 1` | +3,56 ± 0,33 | 53,9 % | 3,8 % |
+| `g20h` | 128 | la ronda | `z = 0,5` | +4,28 ± 0,43 | 54,4 % | 6,7 % |
+| `g20i` | 128 | la ronda | `z = 0` | +3,75 ± 0,50 | 54,0 % | 10,9 % |
+| `g20f` | 256 | la ronda | `z = 2` | +2,87 ± 0,21 | 53,3 % | 1,5 % |
+| `g20j` | 256 | la ronda | `z = 1` | **+4,81 ± 0,35** | **54,7 %** | 4,6 % |
+
+**Con 2 jugadores, PIMC ya le gana a la red**: +4,8 por partida y 54,7 % de win rate con 256 repartos.
+Lo esencial es pesar los repartos por todo lo jugado en la ronda (sin eso, con o sin margen, no gana:
+`g20a`, `g20e`). Cambiar la jugada solo con margen ayuda (`g20d`/`g20h` contra `g20b`), y más repartos
+también (`g20j` contra `g20d`). El margen justo está entre `z = 0,5` y `z = 1`. Tiempo: con 128 repartos,
+1024 partidas por asiento en 3 minutos de GPU (todas a la vez); una sola partida en vivo, mucho menos.
+Siguen: 512 repartos, `z = 0,5` con 256 y 512, y 7 jugadores.
