@@ -32,7 +32,7 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
 from rotten_rl.jax_engine import game as jg  # noqa: E402
-from rotten_rl.jax_engine.ppo import ILLEGAL, from_torch_state_dict, match_length, mlp  # noqa: E402
+from rotten_rl.jax_engine.ppo import from_torch_state_dict, match_length  # noqa: E402
 from rotten_rl.search import pimc  # noqa: E402
 from rotten_rl.tournament_report import policy_file  # noqa: E402
 
@@ -40,14 +40,16 @@ POINTS = jg.ROUND_SCORE_NORM          # relative round reward * 24 = points over
 
 
 def greedy(params, state):
-    obs = jg.observation(state, state.current)
-    logits = jnp.where(jg.legal_mask(state), mlp(params, obs[None, :])[0], ILLEGAL)
-    return jnp.argmax(logits).astype(jnp.int32)
+    return pimc.greedy_action(params, state)
 
 
-def analyze(params, n, matches, samples, key):
+def new_match(key, n, formats):
+    return jg.format_game(key, n) if formats else jg.random_game(key, n)
+
+
+def analyze(params, n, matches, samples, key, formats=False):
     """Self-play of the agent; PIMC values at every decision. Returns numpy arrays [T, B]."""
-    T = match_length(n)
+    T = match_length(n, formats)
 
     def one_step(state, k):
         live = ~jg.is_terminal(state)
@@ -68,7 +70,7 @@ def analyze(params, n, matches, samples, key):
 
     def match(k):
         k_deal, k_run = jax.random.split(k)
-        s = jg.random_game(k_deal, n)
+        s = new_match(k_deal, n, formats)
         _, rec = jax.lax.scan(one_step, s, jax.random.split(k_run, T))
         return rec
 
@@ -76,33 +78,52 @@ def analyze(params, n, matches, samples, key):
     return {k: np.asarray(v) for k, v in rec.items()}
 
 
-def play(params, n, matches, samples, key, phase="all", infer_bids=False):
+def play(params, n, matches, samples, key, phase="all", infer="none", z=None, margin=0.0,
+         temperature=1.0, formats=False):
     """PIMC in seat `seat`, the agent elsewhere, against the agent everywhere, on the same deals.
-    Returns float[n, B]: (PIMC's match points over the rivals' mean) - (the agent's, same seat).
-    phase: "all" (PIMC bids and plays), "play" (the network bids, PIMC plays the cards) or "bid"."""
-    T = match_length(n)
+    Returns (float[n, B]: (PIMC's match points over the rivals' mean) - (the agent's, same seat),
+    float[n, B]: share of PIMC's decisions that differ from the network's).
+    phase: "all" (PIMC bids and plays), "play" (the network bids, PIMC plays the cards) or "bid".
+    infer: how the sampled deals are weighted (pimc.sample_values). z: None = plain PIMC (its best
+    action); a number = pimc.decide (the network's action unless PIMC's gain passes z SEs + margin)."""
+    T = match_length(n, formats)
 
-    def run(k_deal, k_run, seat, use_pimc):
+    def pimc_act(state, k):
+        if z is None:
+            return pimc.pimc_action(params, state, k, samples, infer=infer, temperature=temperature)
+        return pimc.decide(params, state, k, samples, infer=infer, z=z, margin=margin,
+                           temperature=temperature)[0]
+
+    def run_pimc(k_deal, k_run, seat):
         def one_step(state, k):
             a = greedy(params, state)
             mine = {"all": True, "play": state.phase == jg.PLAYING,
                     "bid": state.phase == jg.BIDDING}[phase]
-            a = jnp.where(use_pimc & (state.current == seat) & mine,
-                          pimc.pimc_action(params, state, k, samples, infer_bids=infer_bids), a)
-            state, r = jg.step(state, a)
+            use = (state.current == seat) & mine & ~jg.is_terminal(state)
+            b = jnp.where(use, pimc_act(state, k), a)
+            state, r = jg.step(state, b)
+            return state, (r[seat], use, use & (b != a))
+        s = new_match(k_deal, n, formats)
+        _, (r, used, changed) = jax.lax.scan(one_step, s, jax.random.split(k_run, T))
+        return r.sum() * POINTS, changed.sum() / jnp.maximum(used.sum(), 1)
+
+    def run_net(k_deal, seat):
+        def one_step(state, _):
+            state, r = jg.step(state, greedy(params, state))
             return state, r[seat]
-        s = jg.random_game(k_deal, n)
-        _, r = jax.lax.scan(one_step, s, jax.random.split(k_run, T))
+        s = new_match(k_deal, n, formats)
+        _, r = jax.lax.scan(one_step, s, None, length=T)
         return r.sum() * POINTS
 
     def per_deal(k):
         k_deal, k_run = jax.random.split(k)
         seats = jnp.arange(n)
-        with_p = jax.vmap(lambda s: run(k_deal, k_run, s, True))(seats)
-        base = jax.vmap(lambda s: run(k_deal, k_run, s, False))(seats)
-        return with_p - base
+        with_p, changed = jax.vmap(lambda s: run_pimc(k_deal, k_run, s))(seats)
+        base = jax.vmap(lambda s: run_net(k_deal, s))(seats)
+        return with_p - base, changed
 
-    return np.asarray(jax.jit(jax.vmap(per_deal))(jax.random.split(key, matches))).T
+    diff, changed = jax.jit(jax.vmap(per_deal))(jax.random.split(key, matches))
+    return np.asarray(diff).T, np.asarray(changed).T
 
 
 def table(rows, header):
@@ -135,7 +156,8 @@ def report_analyze(rec, name, n, matches, samples):
                      "coincide con PIMC"]), ""])
 
 
-def report_play(diff, name, n, matches, samples, phase="all", infer=False):
+def report_play(diff, name, n, matches, samples, phase="all", infer="none", z=None, margin=0.0,
+                changed=None):
     rows = [[f"asiento {k + 1}", f"{diff[k].mean():+.2f} ± {diff[k].std() / np.sqrt(matches):.2f}"]
             for k in range(n)]
     allv = diff.ravel()
@@ -143,11 +165,16 @@ def report_play(diff, name, n, matches, samples, phase="all", infer=False):
     return "\n".join([
         f"# PIMC jugando contra {name}"
         + {"all": "", "play": " (solo las cartas; canta la red)", "bid": " (solo el canto)"}[phase]
-        + (" — repartos pesados por los cantos" if infer else ""), "",
+        + {"none": "", "bids": " — repartos pesados por los cantos",
+           "history": " — repartos pesados por todo lo jugado en la ronda"}[infer]
+        + ("" if z is None else f" — cambia la jugada de la red solo si gana por {z:g} errores"
+           f" estándar + {margin * POINTS:g} puntos"), "",
         f"{n} jugadores, {matches} repartos por asiento, PIMC con {samples} repartos por decisión "
         "(sus simulaciones juegan con la red). Diferencia por partida de PIMC en un asiento contra "
         "la red en ese asiento, con los mismos repartos y los mismos rivales (la red).", "",
-        table(rows, ["", "PIMC menos la red (puntos por partida)"]), ""])
+        table(rows, ["", "PIMC menos la red (puntos por partida)"]), "",
+        "" if changed is None else
+        f"Decisiones de PIMC distintas de las de la red: {changed.mean():.1%}.", ""])
 
 
 def main():
@@ -157,23 +184,39 @@ def main():
     p.add_argument("--mode", choices=["analyze", "play"], default="analyze")
     p.add_argument("--phase", choices=["all", "play", "bid"], default="all",
                    help="play mode: where PIMC decides (the network does the rest)")
-    p.add_argument("--infer_bids", action="store_true",
-                   help="weight the sampled deals by how likely they make the others' bids")
+    p.add_argument("--infer_bids", action="store_true", help="old name of --infer bids")
+    p.add_argument("--infer", choices=["none", "bids", "history"], default="none",
+                   help="weight the sampled deals by how likely they make the others' bids, or "
+                        "everything they did this round (bids and cards)")
+    p.add_argument("--z", type=float, default=None,
+                   help="play mode: keep the network's action unless PIMC's gain passes z standard "
+                        "errors (pimc.decide); default: plain PIMC")
+    p.add_argument("--margin", type=float, default=0.0, help="with --z: extra gain needed, points")
+    p.add_argument("--temperature", type=float, default=1.0,
+                   help="softmax temperature of the network when weighting the deals")
+    p.add_argument("--formats", action="store_true",
+                   help="each match draws its format (as the networks trained with --formats)")
     p.add_argument("--matches", type=int, default=256)
     p.add_argument("--samples", type=int, default=32)
     p.add_argument("--seed", type=int, default=2026)
     p.add_argument("--out", default=None)
+    p.add_argument("--runs_dir", default=None, help="ignored (run_queue passes it)")
+    p.add_argument("--run_name", default=None, help="ignored (run_queue passes it)")
+    p.add_argument("--stop_at", default=None, help="ignored (run_queue passes it)")
     a = p.parse_args()
     path, _, name = policy_file(os.path.expanduser(a.run))
     params = from_torch_state_dict(torch.load(path, map_location="cpu"))
     key = jax.random.PRNGKey(a.seed)
     t0 = time.perf_counter()
+    infer = "bids" if a.infer_bids else a.infer
     if a.mode == "analyze":
-        text = report_analyze(analyze(params, a.players, a.matches, a.samples, key),
+        text = report_analyze(analyze(params, a.players, a.matches, a.samples, key, a.formats),
                               name, a.players, a.matches, a.samples)
     else:
-        text = report_play(play(params, a.players, a.matches, a.samples, key, a.phase, a.infer_bids),
-                           name, a.players, a.matches, a.samples, a.phase, a.infer_bids)
+        diff, changed = play(params, a.players, a.matches, a.samples, key, a.phase, infer, a.z,
+                             a.margin / POINTS, a.temperature, a.formats)
+        text = report_play(diff, name, a.players, a.matches, a.samples, a.phase, infer, a.z,
+                           a.margin / POINTS, changed)
     text += f"\n({time.perf_counter() - t0:.0f} s)\n"
     print(text)
     if a.out:

@@ -101,3 +101,71 @@ def test_bid_likelihood_with_the_true_hands_replays_the_bids(n):
     got = float(pimc.bid_log_likelihood(params, s, s.hands, p))
     want = sum(v for q, v in logps.items() if q != p)
     assert abs(got - want) < 1e-4
+
+
+def _format_net(n, seed):
+    cfg = ppo.Config(num_players=n, hidden=(32,), formats=True)
+    return ppo.init(jax.random.PRNGKey(seed), cfg).policy
+
+
+@pytest.mark.parametrize("n", [2, 3])
+def test_history_likelihood_with_the_true_hands_replays_the_round(n):
+    """With the true hands, history_log_likelihood is the sum of the log-probabilities the network
+    gave every move of the others this round (bids and cards), for a network with formats."""
+    params = _format_net(n, 5)
+    s = _midround_state(n, round_ptr=4, plays=0, seed=12)        # start of a round of 5
+    rng = np.random.RandomState(1)
+    total = {q: 0.0 for q in range(n)}
+    for _ in range(n + 2 * n + 1):                               # bids, two tricks and a card
+        q = int(s.current)
+        lp = np.asarray(jax.nn.log_softmax(pimc._logits(params, s, q)))
+        a = int(rng.choice(np.flatnonzero(np.asarray(jg.legal_mask(s)))))
+        total[q] += lp[a]
+        s, _ = jg.step(s, a)
+    p = int(s.current)
+    got = float(jax.jit(lambda st, h: pimc.history_log_likelihood(params, st, h, p))(s, s.hands))
+    want = sum(v for q, v in total.items() if q != p)
+    assert abs(got - want) < 1e-3
+
+
+def test_history_likelihood_rules_out_impossible_deals():
+    """A deal that gives a player a card of the suit it did not follow makes its play illegal."""
+    n = 2
+    params = _format_net(n, 6)
+    for seed in range(40):
+        s = _midround_state(n, round_ptr=6, plays=n + 2, seed=seed)   # hand of 7, playing
+        void = np.asarray(s.voids)
+        if void.any():
+            break
+    else:
+        pytest.skip("no void in these matches")
+    p = int(s.current)
+    q, suit = [int(x) for x in np.argwhere(void)[0]]
+    if q == p:
+        pytest.skip("the void is the player's own")
+    hands = np.asarray(s.hands).copy()
+    give = [c for c in np.flatnonzero(hands[p]) if jg.SUIT_OF[c] == suit]
+    take = [c for c in np.flatnonzero(hands[q])]
+    if not give:
+        pytest.skip("the player has no card of that suit to swap")
+    hands[p, give[0]], hands[q, give[0]] = False, True
+    hands[q, take[0]], hands[p, take[0]] = False, True
+    bad = float(pimc.history_log_likelihood(params, s, jnp.asarray(hands), p))
+    good = float(pimc.history_log_likelihood(params, s, s.hands, p))
+    assert np.isfinite(good) and bad < good - 1e3
+
+
+@pytest.mark.parametrize("n", [2, 3])
+def test_decide_plays_legal_and_keeps_the_network_with_a_huge_margin(n):
+    params = _format_net(n, 7)
+    s = jg.format_game(jax.random.PRNGKey(3), n)
+    step = jax.jit(jg.step)
+    rng = np.random.RandomState(2)
+    for _ in range(n + 1):
+        s, _ = step(s, int(rng.choice(np.flatnonzero(np.asarray(jg.legal_mask(s))))))
+    legal = np.flatnonzero(np.asarray(jg.legal_mask(s)))
+    run = jax.jit(lambda st, k, z: pimc.decide(params, st, k, 16, "history", z))
+    a, info = run(s, jax.random.PRNGKey(0), 0.0)
+    assert int(a) in legal and np.isfinite(float(info["gain"]))
+    a, info = run(s, jax.random.PRNGKey(0), 1e9)
+    assert int(a) == int(pimc.greedy_action(params, s)) and not bool(info["changed"])

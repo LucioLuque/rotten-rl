@@ -15,6 +15,12 @@ as if that deal were the real one ("strategy fusion").
 
 Only legal actions are rolled out: at most MAX_LEGAL = 8 per decision (bids 0..7, or the cards of a
 hand of at most 7).
+
+Stage G (30/11, docs/search/): networks of any observation (808, or with history, format and extra
+features: `_obs` builds what each network was trained with); `history_log_likelihood` weights each
+sampled deal by how likely it makes everything the others did this round (bids and cards, replayed
+in order with the network); `decide` plays the network's action unless PIMC finds a better one with a
+margin (picked with half the samples, checked with the other half, paired on the same deals).
 """
 
 from __future__ import annotations
@@ -67,9 +73,26 @@ def sample_hands(key, state, player):
     return hands, ok_all.any()
 
 
+def _obs(params, state, player):
+    """The observation `params` was trained with: its first values of the full one (808, + bid
+    history, + format, + extra features)."""
+    size = params[0][0].shape[0]
+    longer = size > jg.OBS_SIZE
+    obs = jg.observation(state, player, longer, longer, size > jg.obs_size(True, True))
+    return obs[:size]
+
+
+def _logits(params, state, player, dt=None):
+    return jnp.where(jg.legal_mask(state), mlp(params, _obs(params, state, player)[None, :], dt)[0],
+                     ILLEGAL)
+
+
+def greedy_action(params, state):
+    return jnp.argmax(_logits(params, state, state.current)).astype(jnp.int32)
+
+
 def _policy_action(params, state, key, sample, dt=None):
-    obs = jg.observation(state, state.current)
-    logits = jnp.where(jg.legal_mask(state), mlp(params, obs[None, :], dt)[0], ILLEGAL)
+    logits = _logits(params, state, state.current, dt)
     return jnp.where(sample, jax.random.categorical(key, logits), jnp.argmax(logits)).astype(jnp.int32)
 
 
@@ -101,8 +124,28 @@ def bid_log_likelihood(params, state, hands, player):
     already played, and the bids made so far are replayed in order. Used to weight the sampled deals
     (deals that do not fit the bids count little)."""
     n = state.hands.shape[0]
+    s0 = _round_start(state, hands)
+
+    def body(carry, _):
+        s, logp = carry
+        q = s.current
+        made = state.bids[q] >= 0
+        a = jg.BID_OFFSET + jnp.maximum(state.bids[q], 0)
+        lp = jax.nn.log_softmax(_logits(params, s, q))[a]
+        logp = logp + jnp.where(made & (q != player), lp, 0.0)
+        s2, _ = jg.step(s, a)
+        s = jax.tree_util.tree_map(lambda x, y: jnp.where(made, y, x), s, s2)
+        return (s, logp), None
+
+    (_, logp), _ = jax.lax.scan(body, (s0, jnp.float32(0.0)), None, length=n)
+    return logp
+
+
+def _round_start(state, hands):
+    """The current round rebuilt at its first bid, with `hands` plus the cards each one played."""
+    n = state.hands.shape[0]
     start_hands = hands | (state.played_by[None, :] == jnp.arange(n)[:, None])
-    s0 = state._replace(
+    return state._replace(
         hands=start_hands, bids=jnp.full((n,), -1, jnp.int32), phase=jnp.int32(jg.BIDDING),
         current=((state.dealer + 1) % n).astype(jnp.int32), tricks_won=jnp.zeros((n,), jnp.int32),
         lead_suit=jnp.int32(-1), trick=jnp.full((n,), -1, jnp.int32), trick_len=jnp.int32(0),
@@ -110,20 +153,31 @@ def bid_log_likelihood(params, state, hands, player):
         voids=jnp.zeros((n, 4), bool), played_trick=jnp.full((52,), -1, jnp.int32),
         leaders=jnp.full((jg.MAX_HAND,), -1, jnp.int32))
 
-    def body(carry, _):
+
+def history_log_likelihood(params, state, hands, player, temperature=1.0):
+    """log P(everything the other players did this round | their hands are `hands`), under the
+    network's policy (softmax of its logits / `temperature`): the round is rebuilt at its start and
+    every bid and card played so far is replayed in order (the order of the cards comes from the
+    trick of each one and who led each trick). An action the sampled hands make illegal (a suit the
+    player must have followed, a trump it had to play) gives ~-inf: that deal gets no weight."""
+    n = state.hands.shape[0]
+    taken = (state.bids >= 0).sum() + (state.played_by >= 0).sum()
+
+    def body(carry, i):
         s, logp = carry
         q = s.current
-        made = state.bids[q] >= 0
-        a = jg.BID_OFFSET + jnp.maximum(state.bids[q], 0)
-        obs = jg.observation(s, q)
-        logits = jnp.where(jg.legal_mask(s), mlp(params, obs[None, :])[0], ILLEGAL)
-        lp = jax.nn.log_softmax(logits)[a]
-        logp = logp + jnp.where(made & (q != player), lp, 0.0)
+        live = i < taken
+        card = jnp.argmax((state.played_by == q) & (state.played_trick == s.tricks_done))
+        a = jnp.where(s.phase == jg.BIDDING, jg.BID_OFFSET + jnp.maximum(state.bids[q], 0),
+                      card).astype(jnp.int32)
+        lp = jax.nn.log_softmax(_logits(params, s, q) / temperature)[a]
+        logp = logp + jnp.where(live & (q != player), lp, 0.0)
         s2, _ = jg.step(s, a)
-        s = jax.tree_util.tree_map(lambda x, y: jnp.where(made, y, x), s, s2)
+        s = jax.tree_util.tree_map(lambda x, y: jnp.where(live, y, x), s, s2)
         return (s, logp), None
 
-    (_, logp), _ = jax.lax.scan(body, (s0, jnp.float32(0.0)), None, length=n)
+    (_, logp), _ = jax.lax.scan(body, (_round_start(state, hands), jnp.float32(0.0)),
+                                jnp.arange(n * (1 + jg.MAX_HAND)))
     return logp
 
 
@@ -136,13 +190,13 @@ def legal_actions(state):
     return idx, valid
 
 
-def action_values(params, state, key, num_samples=32, sample_rollouts=False,
-                  reward_scheme="relative", infer_bids=False):
-    """PIMC values of the current player's legal actions.
-    Returns (actions int[8], values float[8] (-inf where not valid), valid bool[8], sampled_ok):
-    values = mean round reward of the current player over `num_samples` sampled deals; with
-    `infer_bids`, a mean weighted by how likely each deal makes the others' bids
-    (`bid_log_likelihood`)."""
+def sample_values(params, state, key, num_samples=32, sample_rollouts=False,
+                  reward_scheme="relative", infer="none", temperature=1.0):
+    """Per sampled deal, the value of each legal action of the current player (its round reward
+    after the action, the rest of the round played by the network) and the deal's log weight.
+    `infer`: "none" (all deals weigh the same), "bids" (`bid_log_likelihood`) or "history"
+    (`history_log_likelihood`). Returns (actions int[8], valid bool[8], values float[S, 8],
+    logw float[S], ok bool[S]). All actions are rolled out on the same deals (paired)."""
     p = state.current
     actions, valid = legal_actions(state)
     k_deal, k_roll = jax.random.split(key)
@@ -158,18 +212,63 @@ def action_values(params, state, key, num_samples=32, sample_rollouts=False,
             rest = rollout_round(params, s1, k, sample_rollouts, reward_scheme)
             return jnp.where(closed, r, rest)[p]
 
-        logw = bid_log_likelihood(params, state, hands, p) if infer_bids else jnp.float32(0.0)
+        if infer == "history":
+            logw = history_log_likelihood(params, state, hands, p, temperature)
+        elif infer == "bids":
+            logw = bid_log_likelihood(params, state, hands, p)
+        else:
+            logw = jnp.float32(0.0)
         return jax.vmap(per_action)(actions, jax.random.split(kr, MAX_LEGAL)), ok, logw
 
     vals, oks, logw = jax.vmap(per_sample)(jax.random.split(k_deal, num_samples),
                                            jax.random.split(k_roll, num_samples))
-    w = jax.nn.softmax(logw)                                     # uniform without infer_bids
+    return actions, valid, vals, logw, oks
+
+
+def action_values(params, state, key, num_samples=32, sample_rollouts=False,
+                  reward_scheme="relative", infer_bids=False, infer=None, temperature=1.0):
+    """PIMC values of the current player's legal actions.
+    Returns (actions int[8], values float[8] (-inf where not valid), valid bool[8], sampled_ok):
+    values = mean round reward of the current player over `num_samples` sampled deals, weighted as
+    `infer` says (see sample_values; `infer_bids` is the old name of infer="bids")."""
+    infer = infer or ("bids" if infer_bids else "none")
+    actions, valid, vals, logw, oks = sample_values(params, state, key, num_samples,
+                                                    sample_rollouts, reward_scheme, infer,
+                                                    temperature)
+    w = jax.nn.softmax(logw)                                     # uniform with infer="none"
     values = jnp.where(valid, (w[:, None] * vals).sum(axis=0), -jnp.inf)
     return actions, values, valid, oks.mean()
 
 
-def pimc_action(params, state, key, num_samples=32, sample_rollouts=False, infer_bids=False):
+def decide(params, state, key, num_samples=128, infer="history", z=2.0, margin=0.0,
+           sample_rollouts=False, temperature=1.0):
+    """The network's action, unless PIMC finds a better one: half of the samples pick PIMC's best
+    action; on the other half (paired: the same deals for both actions) the gain of that action
+    over the network's must exceed `z` standard errors plus `margin` (in round reward, points / 24).
+    Returns (action, info dict: gain, se, changed, ess = effective number of deals of the check)."""
+    a0 = greedy_action(params, state)
+    k1, k2 = jax.random.split(key)
+    half = max(num_samples // 2, 1)
+    actions, valid, v1, lw1, _ = sample_values(params, state, k1, half, sample_rollouts,
+                                               infer=infer, temperature=temperature)
+    _, _, v2, lw2, _ = sample_values(params, state, k2, half, sample_rollouts, infer=infer,
+                                     temperature=temperature)
+    w1, w2 = jax.nn.softmax(lw1), jax.nn.softmax(lw2)
+    best = jnp.argmax(jnp.where(valid, w1 @ v1, -jnp.inf))
+    net = jnp.argmax((actions == a0) & valid)
+    d = v2[:, best] - v2[:, net]
+    gain = w2 @ d
+    ess = 1.0 / (w2 ** 2).sum()
+    se = jnp.sqrt((w2 @ (d - gain) ** 2) / jnp.maximum(ess - 1.0, 1.0))
+    change = (best != net) & (gain > z * se + margin)
+    action = jnp.where(change, actions[best], a0).astype(jnp.int32)
+    return action, dict(gain=gain, se=se, changed=change, ess=ess)
+
+
+def pimc_action(params, state, key, num_samples=32, sample_rollouts=False, infer_bids=False,
+                infer=None, temperature=1.0):
     """The action PIMC plays: the legal one with the highest value."""
     actions, values, _, _ = action_values(params, state, key, num_samples, sample_rollouts,
-                                          infer_bids=infer_bids)
+                                          infer_bids=infer_bids, infer=infer,
+                                          temperature=temperature)
     return actions[jnp.argmax(values)]
