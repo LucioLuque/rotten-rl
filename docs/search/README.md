@@ -250,6 +250,7 @@ descartada; arreglar conserva lo que encaja y fuerza la carta que se va a tirar.
 | `g72v` | 7 | 256, temperatura 2 | `z = 1` | +0,15 ± 0,17 | 15,1 % (14,3 %) | 1,7 % |
 | `g72x` | 7 | 256, temperatura 4 | `z = 1` | **+0,80 ± 0,16** | **15,8 %** (14,3 %) | 1,6 % |
 | `g72q` | 7 | 256, temperatura 2, solo cartas | `z = 1` | +0,45 ± 0,14 | 15,1 % (14,3 %) | 1,8 % |
+| `g72p` | 7 | 256 + 256 partículas, temperatura 2, solo cartas | `z = 1` | **+0,85 ± 0,14** | **16,0 %** (14,3 %) | 3,0 % |
 
 Cada cambio, juzgado con las cartas reales:
 
@@ -266,3 +267,8 @@ efectivos suben a 34 de 128, los cantos dejan de empeorar (−0,10 por cambio, n
 mejoran más (+0,80; +1,20 cuando le faltaban bazas). PIMC solo en las cartas con temperatura 2
 (`g72q`) da menos (+0,45). Siguen temperatura 8 (`g72y`), temperatura 4 con partículas (`g72z`) y 2
 jugadores con temperatura 2 (`g20t`).
+
+**14:45, primera corrida con partículas (`g72p`)**: +0,85 ± 0,14 por partida y 16,0 % de win rate,
+contra +0,45 y 15,1 % de lo mismo sin partículas (`g72q`); repartos efectivos 29 % del total contra
+17 %. Pero simula el doble de repartos (512 contra 256): el control justo, 512 repartos sin
+partículas (`g72r`), quedó en la cola.
