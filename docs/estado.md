@@ -267,12 +267,11 @@ contra el mejor modelo de 2 jugadores, y `f20`/`f22` están en la -19. Ver `docs
 
 ### Qué sigue (16/11/2026 07:00)
 
-> **30/11 08:12: corre `queue44` en la -14** (`docs/observation/`, reporte `docs/reportes/2026-11-30.md`):
-> `o20`, `o20l` (la misma con red de 512) y `o72` con `--obs_extra` contra `w20`, `m20` y `w72`, con
-> torneo después de cada uno. Ventana hasta las 14:05 (evento del aula); lo que corte se retoma a las
-> 18:20. Respaldo y vigilante como unidades de systemd (`podrida-backup`, `podrida-watch`).
-> `o20` y `o20l` empatan (2 jugadores: la observación nueva no aporta, ni con 256 ni con 512). `o72`
-> retomado a mano a las 18:37 (el servidor se reinició y perdió el temporizador); termina ~22:35.
+> **30/11 22:30: observación cerrada.** `o20`, `o20l` (512) y `o72` con `--obs_extra` (datos
+> derivados y orden de la ronda) empatan con `w20`, `m20` y `w72`: la observación nueva no aporta
+> (`docs/observation/`, reporte `docs/reportes/2026-11-30.md`). Queda la de 1079 valores. Lab libre,
+> VPN apagada. Próximo: decidir si los `w` (256) reemplazan a los `m` en `data/agents/` y empezar la
+> etapa G (PIMC; si necesita velocidad, probar la red de 128).
 
 > **30/11: la F terminó el 27/11 a las 08:38** (la sesión se había cortado sin anotarlo; todo estaba
 > respaldado en `runs/lab/labo-s004-14/`). `w30` … `w60` (red de 256) empatan con `m30` … `m60` y

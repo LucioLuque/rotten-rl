@@ -59,5 +59,15 @@ Torneo con formatos con `m20`, `w20`, `o20` y `o20l` (1000 repartos por cruce, u
 Contra la heurística: `m20` 86,2 %, `w20` 86,5 %, `o20` 86,5 %, `o20l` 86,1 %. El win rate entre ellos
 es 50 % en todos los cruces; en puntos, `o20l` queda apenas abajo (en el borde del umbral de 0,3, con
 error de ~0,4 por cruce). Curvas iguales a las de `m20`. **Con 2 jugadores no es falta de tamaño: la
-información nueva no aporta, ni con 256 ni con 512.** Falta 7 jugadores (`o72`), donde el orden de la
-ronda tiene más para decir (más rivales por baza).
+información nueva no aporta, ni con 256 ni con 512.**
+
+**`o72` (30/11, 7 jugadores, red de 256, 12:48–14:05 y 18:37–22:27, 1.310 partidas/s por semilla
+contra 1.647 de `w72`): empata con `w72`.** Torneo con formatos: `o72` contra `w72` **+0,02 por
+partida, 14,3 %, 9/16 cruces**; `w72` contra `o72` −0,04, 14,2 %, 5/16 (empate 1/7 = 14,3 %). Contra la
+heurística 42,7 % y 43,0 % (+18,7 y +18,8 por partida). Curvas iguales; la varianza explicada del
+crítico, apenas más baja con los datos nuevos.
+
+**Conclusión (30/11): la observación nueva no aporta ni con 2 ni con 7 jugadores, ni con red de 512.**
+Queda la observación de 1079 valores (`--obs_extra` sigue disponible, apagado por defecto) y sigue la
+etapa G (PIMC). Lo que se probó para darle a la red más información o capacidad (red de 1024, deducción
+de triunfo, tarea auxiliar, esto) empató siempre: lo que falta no parece estar en lo que la red ve.
