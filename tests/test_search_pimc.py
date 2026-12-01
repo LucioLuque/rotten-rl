@@ -168,3 +168,51 @@ def test_decide_plays_legal_and_keeps_the_network_with_a_huge_margin(n):
     assert int(a) in legal and np.isfinite(float(info["gain"]))
     a, info = run(s, jax.random.PRNGKey(0), 1e9)
     assert int(a) == int(pimc.greedy_action(params, s)) and not bool(info["changed"])
+
+
+@pytest.mark.parametrize("n", [2, 3, 5, 7])
+def test_known_voids_never_contradict_the_real_hands(n):
+    """What PIMC deduces (suits not followed, trump when it did not trump) holds for the real hands,
+    and with the must-trump rule a player who discarded off-suit is marked as lacking trump."""
+    step = jax.jit(jg.step)
+    voids_f = jax.jit(pimc.known_voids)
+    found_trump_void = False
+    for seed in range(6):
+        rng = np.random.RandomState(seed)
+        s = jg.random_game(jax.random.PRNGKey(seed), n)
+        for _ in range(250):
+            if bool(jg.is_terminal(s)):
+                break
+            v = np.asarray(voids_f(s))
+            hands = np.asarray(s.hands)
+            suits = np.asarray(jg.SUIT_OF)
+            for q in range(n):
+                assert not (hands[q] & v[q][suits]).any(), (seed, q)
+            t = int(jg.trump_suit(s))
+            if t < 4 and (v[:, t] & ~np.asarray(s.voids)[:, t]).any():
+                found_trump_void = True
+            s, _ = step(s, int(rng.choice(np.flatnonzero(np.asarray(jg.legal_mask(s))))))
+    assert found_trump_void
+
+
+@pytest.mark.parametrize("n,plays", [(2, 5), (4, 11), (7, 20)])
+def test_constrained_deals_respect_everything_known(n, plays):
+    s = _midround_state(n, round_ptr=6, plays=plays, seed=n + 1)   # hand of 7
+    p = int(s.current)
+    unseen = np.asarray(pimc._unseen(s, p))
+    v = np.asarray(pimc.known_voids(s))
+    true = np.asarray(s.hands)
+    f = jax.jit(lambda k: pimc.sample_hands_constrained(k, s, p))
+    oks = 0
+    for i in range(30):
+        hands, ok = f(jax.random.PRNGKey(i))
+        hands = np.asarray(hands)
+        np.testing.assert_array_equal(hands[p], true[p])
+        assert hands.sum(axis=0).max() <= 1
+        others = np.delete(hands, p, axis=0).any(axis=0)
+        assert not (others & ~unseen).any()
+        if bool(ok):
+            oks += 1
+            np.testing.assert_array_equal(hands.sum(axis=1), true.sum(axis=1))
+            assert not (hands & v[:, np.asarray(jg.SUIT_OF)]).any()
+    assert oks >= 28

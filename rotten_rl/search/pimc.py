@@ -42,6 +42,60 @@ def _unseen(state, player):
             & (jnp.arange(52) != state.trump_card))
 
 
+def known_voids(state):
+    """bool[n, 4]: suits each player is known to lack this round: the suit led when it did not
+    follow (state.voids) and, in a round with trump, trump too when it neither followed nor trumped
+    (trumping is compulsory when void, so it had none). Read from the round's history (the trick of
+    each card and who led it)."""
+    n = state.hands.shape[0]
+    played = state.played_by >= 0
+    trump = jg.trump_suit(state)
+    k = jnp.arange(jg.MAX_HAND)
+    lead_mask = ((state.played_trick[None, :] == k[:, None])
+                 & (state.played_by[None, :] == state.leaders[:, None]) & played[None, :])
+    lead_suit = jnp.where(lead_mask.any(axis=1), jg.SUIT_OF[jnp.argmax(lead_mask, axis=1)], -1)
+    led = lead_suit[jnp.maximum(state.played_trick, 0)]                 # [52] suit led in its trick
+    no_trump_card = (played & (led >= 0) & (jg.SUIT_OF != led) & (jg.SUIT_OF != trump)
+                     & (trump < jg.NO_TRUMP))
+    owner = jnp.where(no_trump_card, state.played_by, n)                 # n = nobody
+    lacks_trump = jnp.zeros((n + 1,), bool).at[owner].set(True)[:n]
+    return state.voids | (lacks_trump[:, None] & (jnp.arange(4)[None, :] == trump))
+
+
+def sample_hands_constrained(key, state, player, tries=8):
+    """A deal of the unseen cards to the other players that respects everything `player` knows:
+    each one gets exactly as many cards as it holds, only unseen cards, and none of a suit it is
+    known to lack (known_voids: suits not followed, and trump when it did not trump). The most
+    constrained players are dealt first; each takes its cards uniformly among the ones it can hold
+    that are still free. A dead end (a later player without enough cards left) is retried up to
+    `tries` times. Returns (hands, valid)."""
+    n = state.hands.shape[0]
+    unseen = _unseen(state, player)
+    counts = jnp.where(jnp.arange(n) == player, 0, state.hands.sum(axis=1))
+    can = unseen[None, :] & ~known_voids(state)[:, jg.SUIT_OF]           # [n, 52]
+    order = jnp.argsort(can.sum(axis=1) - jnp.where(counts > 0, 0, 10 ** 6))  # dealt first
+
+    def one(k):
+        u = jax.random.uniform(k, (52,))
+
+        def deal(carry, q):
+            taken, hands = carry
+            free = can[q] & ~taken
+            rank = jnp.argsort(jnp.argsort(jnp.where(free, u, 2.0)))     # 0 = first free card
+            mine = free & (rank < counts[q])
+            return (taken | mine, hands.at[q].set(mine)), None
+
+        (_, hands), _ = jax.lax.scan(deal, (jnp.zeros((52,), bool), jnp.zeros((n, 52), bool)),
+                                     order)
+        ok = (hands.sum(axis=1) == counts).all()
+        return hands, ok
+
+    hands_all, ok_all = jax.vmap(one)(jax.random.split(key, tries))
+    first = jnp.argmax(ok_all)
+    hands = hands_all[first].at[player].set(state.hands[player])
+    return hands, ok_all.any()
+
+
 def sample_hands(key, state, player):
     """A deal of the unseen cards to the other players: bool[n, 52], `player`'s hand unchanged.
     Each other player gets as many cards as it holds now; deals that give a player a suit it is
@@ -99,6 +153,11 @@ def _policy_action(params, state, key, sample, dt=None):
 def rollout_round(params, state, key, sample=False, reward_scheme="relative"):
     """Plays from `state` to the end of its round with `params` in every seat. Returns the round
     rewards float[n] (zeros if the state is already terminal)."""
+    return rollout_round_full(params, state, key, sample, reward_scheme)[0]
+
+
+def rollout_round_full(params, state, key, sample=False, reward_scheme="relative"):
+    """rollout_round, also returning the state after the round (its scores include the round)."""
     n = state.hands.shape[0]
     start = state.round_ptr
     steps = n * (1 + 7)                                          # bids + plays of the largest round
@@ -114,8 +173,8 @@ def rollout_round(params, state, key, sample=False, reward_scheme="relative"):
         return (s, total, done), None
 
     init = (state, jnp.zeros((n,), jnp.float32), jg.is_terminal(state))
-    (_, total, _), _ = jax.lax.scan(body, init, jax.random.split(key, steps))
-    return total
+    (end, total, _), _ = jax.lax.scan(body, init, jax.random.split(key, steps))
+    return total, end
 
 
 def bid_log_likelihood(params, state, hands, player):
@@ -191,18 +250,22 @@ def legal_actions(state):
 
 
 def sample_values(params, state, key, num_samples=32, sample_rollouts=False,
-                  reward_scheme="relative", infer="none", temperature=1.0):
+                  reward_scheme="relative", infer="none", temperature=1.0, sampler="rejection"):
     """Per sampled deal, the value of each legal action of the current player (its round reward
     after the action, the rest of the round played by the network) and the deal's log weight.
     `infer`: "none" (all deals weigh the same), "bids" (`bid_log_likelihood`) or "history"
-    (`history_log_likelihood`). Returns (actions int[8], valid bool[8], values float[S, 8],
+    (`history_log_likelihood`). `sampler`: "rejection" (sample_hands: only the suits not followed,
+    an invalid deal if 32 tries fail) or "constrained" (sample_hands_constrained). Returns (actions int[8], valid bool[8], values float[S, 8],
     logw float[S], ok bool[S]). All actions are rolled out on the same deals (paired)."""
     p = state.current
     actions, valid = legal_actions(state)
     k_deal, k_roll = jax.random.split(key)
 
     def per_sample(kd, kr):
-        hands, ok = sample_hands(kd, state, p)
+        if sampler == "constrained":
+            hands, ok = sample_hands_constrained(kd, state, p)
+        else:
+            hands, ok = sample_hands(kd, state, p)
         s = state._replace(hands=hands)
 
         def per_action(a, k):
@@ -226,7 +289,8 @@ def sample_values(params, state, key, num_samples=32, sample_rollouts=False,
 
 
 def action_values(params, state, key, num_samples=32, sample_rollouts=False,
-                  reward_scheme="relative", infer_bids=False, infer=None, temperature=1.0):
+                  reward_scheme="relative", infer_bids=False, infer=None, temperature=1.0,
+                  sampler="rejection"):
     """PIMC values of the current player's legal actions.
     Returns (actions int[8], values float[8] (-inf where not valid), valid bool[8], sampled_ok):
     values = mean round reward of the current player over `num_samples` sampled deals, weighted as
@@ -234,25 +298,27 @@ def action_values(params, state, key, num_samples=32, sample_rollouts=False,
     infer = infer or ("bids" if infer_bids else "none")
     actions, valid, vals, logw, oks = sample_values(params, state, key, num_samples,
                                                     sample_rollouts, reward_scheme, infer,
-                                                    temperature)
+                                                    temperature, sampler)
     w = jax.nn.softmax(logw)                                     # uniform with infer="none"
     values = jnp.where(valid, (w[:, None] * vals).sum(axis=0), -jnp.inf)
     return actions, values, valid, oks.mean()
 
 
 def decide(params, state, key, num_samples=128, infer="history", z=2.0, margin=0.0,
-           sample_rollouts=False, temperature=1.0):
+           sample_rollouts=False, temperature=1.0, sampler="rejection"):
     """The network's action, unless PIMC finds a better one: half of the samples pick PIMC's best
     action; on the other half (paired: the same deals for both actions) the gain of that action
     over the network's must exceed `z` standard errors plus `margin` (in round reward, points / 24).
-    Returns (action, info dict: gain, se, changed, ess = effective number of deals of the check)."""
+    Returns (action, info dict: gain, se, changed, ess = effective number of deals of the check,
+    impossible = share of the check's deals that contradict what was played, weight ~0)."""
     a0 = greedy_action(params, state)
     k1, k2 = jax.random.split(key)
     half = max(num_samples // 2, 1)
     actions, valid, v1, lw1, _ = sample_values(params, state, k1, half, sample_rollouts,
-                                               infer=infer, temperature=temperature)
+                                               infer=infer, temperature=temperature,
+                                               sampler=sampler)
     _, _, v2, lw2, _ = sample_values(params, state, k2, half, sample_rollouts, infer=infer,
-                                     temperature=temperature)
+                                     temperature=temperature, sampler=sampler)
     w1, w2 = jax.nn.softmax(lw1), jax.nn.softmax(lw2)
     best = jnp.argmax(jnp.where(valid, w1 @ v1, -jnp.inf))
     net = jnp.argmax((actions == a0) & valid)
@@ -262,13 +328,14 @@ def decide(params, state, key, num_samples=128, infer="history", z=2.0, margin=0
     se = jnp.sqrt((w2 @ (d - gain) ** 2) / jnp.maximum(ess - 1.0, 1.0))
     change = (best != net) & (gain > z * se + margin)
     action = jnp.where(change, actions[best], a0).astype(jnp.int32)
-    return action, dict(gain=gain, se=se, changed=change, ess=ess)
+    return action, dict(gain=gain, se=se, changed=change, ess=ess,
+                        impossible=(lw2 < -1e3).mean())
 
 
 def pimc_action(params, state, key, num_samples=32, sample_rollouts=False, infer_bids=False,
-                infer=None, temperature=1.0):
+                infer=None, temperature=1.0, sampler="rejection"):
     """The action PIMC plays: the legal one with the highest value."""
     actions, values, _, _ = action_values(params, state, key, num_samples, sample_rollouts,
                                           infer_bids=infer_bids, infer=infer,
-                                          temperature=temperature)
+                                          temperature=temperature, sampler=sampler)
     return actions[jnp.argmax(values)]
