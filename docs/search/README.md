@@ -259,6 +259,8 @@ descartada; arreglar conserva lo que encaja y fuerza la carta que se va a tirar.
 | `g72r` | 7 | 512, temperatura 2, solo cartas | `z = 1` | +0,68 ± 0,13 | 15,4 % (14,3 %) | 1,8 % |
 | `g30` | 3 | 512, temperatura 2 | `z = 0,5` | **+2,40 ± 0,36** | **37,7 %** (33,3 %) | 5,7 % |
 | `g40` | 4 | 512, temperatura 2 | `z = 0,5` | +1,57 ± 0,35 | 26,7 % (25,0 %) | 4,3 % |
+| `g50` | 5 | 256, temperatura 4 | `z = 1` | +0,84 ± 0,24 | 20,3 % (20,0 %) | 2,1 % |
+| `g60` | 6 | 256, temperatura 4 | `z = 1` | +0,64 ± 0,19 | 17,8 % (16,7 %) | 1,8 % |
 
 Cada cambio, juzgado con las cartas reales:
 
@@ -305,6 +307,12 @@ mitad de la mejora de `g72p` es cantidad y la otra mitad, partículas.
 win rate contra 33,3 % (+4,4 ± 1,0 puntos); con 4, +1,57 y 26,7 % contra 25,0 % (+1,7 ± 1,0). Como
 con 2 y 7, la ganancia está en las cartas (+0,71 y +0,48 puntos de ronda por cambio); los cantos de
 PIMC, neutros.
+
+**23:10, 5 y 6 jugadores (confirmación, temperatura 4, sin partículas):** positivos en puntos (+0,84 y
++0,64 por partida); en win rate, 5 jugadores empata (20,3 % contra 20,0 %) y 6 gana un poco (17,8 % contra
+16,7 %, +1,2 ± 0,6 puntos). Con 6, ronda por ronda: con el mismo canto que la red (98 % de las rondas)
+PIMC mejora el 1,3 % y empeora el 1,0 %; cuando cambia el canto (2 %), mejora el 49 % y empeora el 39 %.
+Con partículas (como `g72z`) probablemente den más; se decide cuando 7 llegue a su meseta.
 
 ### Forma de trabajo de la etapa G (acordado el 1/12)
 
