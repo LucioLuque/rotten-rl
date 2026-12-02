@@ -261,6 +261,7 @@ descartada; arreglar conserva lo que encaja y fuerza la carta que se va a tirar.
 | `g72y` | 7 | 256, temperatura 8 | `z = 1` | +0,78 ± 0,16 | 15,7 % (14,3 %) | 1,9 % |
 | `g72z` | 7 | 256 + 256 partículas, temperatura 4 | `z = 1` | **+1,07 ± 0,18** | **16,4 %** (14,3 %) | 3,2 % |
 | `g72r` | 7 | 512, temperatura 2, solo cartas | `z = 1` | +0,68 ± 0,13 | 15,4 % (14,3 %) | 1,8 % |
+| `g72sr` | 7 | 256 + 256 partículas, temperatura 4, simulaciones que sortean (128 partidas) | `z = 1` | +0,91 ± 0,25 | 15,6 % (14,3 %) | 3,3 % |
 | `g30` | 3 | 512, temperatura 2 | `z = 0,5` | **+2,40 ± 0,36** | **37,7 %** (33,3 %) | 5,7 % |
 | `g40` | 4 | 512, temperatura 2 | `z = 0,5` | +1,57 ± 0,35 | 26,7 % (25,0 %) | 4,3 % |
 | `g50` | 5 | 256, temperatura 4 | `z = 1` | +0,84 ± 0,24 | 20,3 % (20,0 %) | 2,1 % |
@@ -329,6 +330,9 @@ jugando la más probable) y **`z = 0,25` da lo mismo que `z = 0,5`** (`g20v`, 56
 **01:25, 2 jugadores con 4096 repartos (`g20w`): +9,26 y 59,8 %** (± 1,3 puntos de win rate). Sigue
 subiendo pero más despacio (2048 → 4096: +1 punto, dentro del error). Jugando en vivo, con hasta 5 segundos
 por jugada, entran muchos más.
+
+**02:33, 7 jugadores: sortear las jugadas en las simulaciones tampoco ayuda** (`g72sr`, +0,91 y 15,6 %,
+contra +1,07 y 16,4 % de `g72z` sin sortear; con 128 partidas, dentro del error).
 
 ### Forma de trabajo de la etapa G (acordado el 1/12)
 
