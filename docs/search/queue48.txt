@@ -1,0 +1,6 @@
+# Etapa G, noche del 2 al 3/12 (docs/search/): hacia la meseta de 2 y 7 jugadores. Mismos repartos (--seed 2026).
+# 2 jugadores: 8192 repartos (g20w con 4096 dio 59,8 %).
+g20x --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 512 --samples 8192 --z 0.5 --out ~/scratch/pimc/g20x.md
+# 7 jugadores: lo mejor junto (z 0,5 de g72za + 512 + 512 de g72aa), con 256 partidas; y el doble con 128.
+g72b1 --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 256 --samples 512 --particles 512 --z 0.5 --temperature 4 --out ~/scratch/pimc/g72b1.md
+g72b2 --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 128 --samples 1024 --particles 1024 --z 0.5 --temperature 4 --out ~/scratch/pimc/g72b2.md
