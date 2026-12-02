@@ -83,7 +83,8 @@ def analyze(params, n, matches, samples, key, formats=False):
 
 
 def play(params, n, matches, samples, key, phase="all", infer="none", z=None, margin=0.0,
-         temperature=1.0, formats=False, sampler="rejection", num_particles=0):
+         temperature=1.0, formats=False, sampler="rejection", num_particles=0,
+         sample_rollouts=False):
     """PIMC in seat `seat`, the agent elsewhere, against the agent everywhere, on the same deals.
     Returns (float[n, B]: (PIMC's match points over the rivals' mean) - (the agent's, same seat),
     float[n, B]: share of PIMC's decisions that differ from the network's, and float[2, n, B]: the
@@ -113,11 +114,12 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
         plain PIMC)."""
         if z is None:
             nan = jnp.float32(jnp.nan)
-            return (pimc.pimc_action(params, state, k, samples, infer=infer,
+            return (pimc.pimc_action(params, state, k, samples, sample_rollouts, infer=infer,
                                      temperature=temperature, sampler=sampler, particles=parts),
                     nan, nan)
         a, info = pimc.decide(params, state, k, samples, infer=infer, z=z, margin=margin,
-                              temperature=temperature, sampler=sampler, particles=parts)
+                              sample_rollouts=sample_rollouts, temperature=temperature,
+                              sampler=sampler, particles=parts)
         return a, info["ess"], info["impossible"]
 
     def outcome(state, a, seat, k):
@@ -329,7 +331,8 @@ def report_rounds(recs):
 
 
 def report_play(diff, name, n, matches, samples, phase="all", infer="none", z=None, margin=0.0,
-                changed=None, wins=None, recs=None, sampler="rejection", num_particles=0):
+                changed=None, wins=None, recs=None, sampler="rejection", num_particles=0,
+                sample_rollouts=False):
     rows = [[f"asiento {k + 1}", f"{diff[k].mean():+.2f} ± {diff[k].std() / np.sqrt(matches):.2f}"]
             for k in range(n)]
     allv = diff.ravel()
@@ -342,7 +345,8 @@ def report_play(diff, name, n, matches, samples, phase="all", infer="none", z=No
         + ("" if z is None else f" — cambia la jugada de la red solo si gana por {z:g} errores"
            f" estándar + {margin * POINTS:g} puntos")
         + (" — repartos que respetan todo lo jugado" if sampler == "constrained" else "")
-        + (f" — más {num_particles} partículas que siguen la ronda" if num_particles else ""), "",
+        + (f" — más {num_particles} partículas que siguen la ronda" if num_particles else "")
+        + (" — simulaciones que sortean las jugadas" if sample_rollouts else ""), "",
         f"{n} jugadores, {matches} repartos por asiento, PIMC con {samples} repartos por decisión "
         "(sus simulaciones juegan con la red). Diferencia por partida de PIMC en un asiento contra "
         "la red en ese asiento, con los mismos repartos y los mismos rivales (la red).", "",
@@ -387,6 +391,9 @@ def main():
     p.add_argument("--particles", type=int, default=0,
                    help="play/time mode: follow each round with a particle filter of this many "
                         "particles and simulate them next to the --samples fresh deals (0 = off)")
+    p.add_argument("--sample_rollouts", action="store_true",
+                   help="in PIMC's simulations every player samples from the network's softmax "
+                        "instead of playing its most probable action")
     p.add_argument("--formats", action="store_true",
                    help="each match draws its format (as the networks trained with --formats)")
     p.add_argument("--matches", type=int, default=256)
@@ -411,9 +418,10 @@ def main():
     else:
         diff, changed, wins, recs = play(params, a.players, a.matches, a.samples, key, a.phase,
                                          infer, a.z, a.margin / POINTS, a.temperature, a.formats,
-                                         a.sampler, a.particles)
+                                         a.sampler, a.particles, a.sample_rollouts)
         text = report_play(diff, name, a.players, a.matches, a.samples, a.phase, infer, a.z,
-                           a.margin / POINTS, changed, wins, recs, a.sampler, a.particles)
+                           a.margin / POINTS, changed, wins, recs, a.sampler, a.particles,
+                           a.sample_rollouts)
     text += f"\n({time.perf_counter() - t0:.0f} s)\n"
     print(text)
     if a.out:
