@@ -23,10 +23,11 @@ implementa la interfaz de `base.py` (evaluación, logging, checkpoints y cola so
   el lab, ver abajo; detalle en `NOTAS_LOCALES.md`, fuera de git). Con
   la VPN arriba, `ssh labs004` entra sin contraseña (alias en `~/.ssh/config` de la laptop).
 - Cada noche ver `hostname`: desde el 14/11 la nuestra es la **-14**, por el slot 2 (`ssh labs004b`;
-  `labs004` entra a la -13, que no usamos). El lab puede asignar otra máquina si la nuestra no responde. Si cambió, armar el entorno de cero (`docs/tecnico/lab-s004.md`, "Entorno") y subir
+  `labs004` entra a la -13, que no usamos). El lab puede asignar otra máquina si la nuestra no
+  responde. Si cambió, armar el entorno de cero (`docs/tecnico/lab-s004.md`, "Entorno") y subir
   desde `runs/lab/<máquina anterior>/` lo que haya que retomar.
 - Las corridas viven en `tmux` en el lab: siguen aunque se corte la VPN o se apague la laptop.
-- Comandos remotos siempre como `ssh labs004 'bash -lc "..."'`: sin shell de login no se cargan
+- Comandos remotos siempre como `ssh labs004b 'bash -lc "..."'`: sin shell de login no se cargan
   los cachés en `~/scratch` y se llena la cuota de 2 GB del home.
 - Entrenar con `OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 CUDA_VISIBLE_DEVICES=` (más rápido con estas
   redes; sin GPU visible torch no reserva VRAM ni ~90 MB de RAM por corrida) y dentro de
