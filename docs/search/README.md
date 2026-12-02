@@ -247,7 +247,8 @@ descartada; arreglar conserva lo que encaja y fuerza la carta que se va a tirar.
 | | jugadores | repartos | decide | PIMC menos la red | win rate (red sola) | jugadas cambiadas |
 |---|---|---|---|---|---|---|
 | `g20o` | 2 | 1024 | `z = 0,5` | +7,40 ± 0,45 | 57,3 % (50,0 %) | 9,3 % |
-| `g20p` | 2 | 2048 | `z = 0,5` | **+8,07 ± 0,47** | **58,8 %** (50,0 %) | 10,4 % |
+| `g20p` | 2 | 2048 | `z = 0,5` | +8,07 ± 0,47 | 58,8 % (50,0 %) | 10,4 % |
+| `g20w` | 2 | 4096 (512 partidas) | `z = 0,5` | **+9,26 ± 0,70** | **59,8 %** (50,0 %) | 11,4 % |
 | `g20t` | 2 | 1024, temperatura 2 | `z = 0,5` | +6,15 ± 0,45 | 55,2 % (50,0 %) | 9,4 % |
 | `g20q` | 2 | 512 + 512 partículas | `z = 0,5` | +5,95 ± 0,45 | 56,5 % (50,0 %) | 9,8 % |
 | `g20r` | 2 | 1024, solo cartas | `z = 0,5` | +6,15 ± 0,35 | 56,5 % (50,0 %) | 9,3 % |
@@ -324,6 +325,10 @@ de las rondas) mejora el 6,1 % y empeora el 3,9 % (cumple 39,4 % contra 37,3 %).
 **00:40, 2 jugadores: sortear las jugadas en las simulaciones empeora** (`g20u`, 56,3 % contra 57,3 %
 jugando la más probable) y **`z = 0,25` da lo mismo que `z = 0,5`** (`g20v`, 56,9 %). Con 2 jugadores lo
 único que sigue sumando es la cantidad de repartos.
+
+**01:25, 2 jugadores con 4096 repartos (`g20w`): +9,26 y 59,8 %** (± 1,3 puntos de win rate). Sigue
+subiendo pero más despacio (2048 → 4096: +1 punto, dentro del error). Jugando en vivo, con hasta 5 segundos
+por jugada, entran muchos más.
 
 ### Forma de trabajo de la etapa G (acordado el 1/12)
 
