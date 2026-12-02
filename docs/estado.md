@@ -267,6 +267,12 @@ contra el mejor modelo de 2 jugadores, y `f20`/`f22` están en la -19. Ver `docs
 
 ### Qué sigue (16/11/2026 07:00)
 
+> **2/12 05:30: segunda noche de la etapa G** (`docs/search/README.md`, reporte `docs/reportes/2026-12-01.md`).
+> PIMC le gana a la red con 2 a 7 jugadores: con 2, 59,8 % de win rate (4096 repartos); con 7, 17,8 %
+> contra 14,3 % (temperatura 4, partículas, 512 + 512). Sigue subiendo con los repartos: ni 2 ni 7 en
+> meseta. Próximo: 7 con lo mejor junto y más repartos; 2 con 8192; después confirmar 3 a 6. Lab libre
+> hasta las 17:30 (aula reservada), VPN apagada.
+
 > **1/12 04:47: primera noche de la etapa G** (`docs/search/README.md`). Con 2 jugadores PIMC le gana a
 > la red: +7,4 por partida y 57,4 % de win rate (1024 repartos pesados por la ronda, cambia la jugada solo
 > con margen). Con 7, empata (pocos repartos efectivos). Próximo: repartir mejor con 7, ver el techo con 2

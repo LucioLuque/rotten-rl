@@ -263,6 +263,7 @@ descartada; arreglar conserva lo que encaja y fuerza la carta que se va a tirar.
 | `g72r` | 7 | 512, temperatura 2, solo cartas | `z = 1` | +0,68 ± 0,13 | 15,4 % (14,3 %) | 1,8 % |
 | `g72sr` | 7 | 256 + 256 partículas, temperatura 4, simulaciones que sortean (128 partidas) | `z = 1` | +0,91 ± 0,25 | 15,6 % (14,3 %) | 3,3 % |
 | `g72za` | 7 | 256 + 256 partículas, temperatura 4 (128 partidas) | `z = 0,5` | **+1,16 ± 0,31** | **17,6 %** (14,3 %) | 4,9 % |
+| `g72aa` | 7 | 512 + 512 partículas, temperatura 4 (96 partidas) | `z = 1` | +1,05 ± 0,29 | 17,8 % (14,3 %) | 3,6 % |
 | `g30` | 3 | 512, temperatura 2 | `z = 0,5` | **+2,40 ± 0,36** | **37,7 %** (33,3 %) | 5,7 % |
 | `g40` | 4 | 512, temperatura 2 | `z = 0,5` | +1,57 ± 0,35 | 26,7 % (25,0 %) | 4,3 % |
 | `g50` | 5 | 256, temperatura 4 | `z = 1` | +0,84 ± 0,24 | 20,3 % (20,0 %) | 2,1 % |
@@ -339,6 +340,35 @@ contra +1,07 y 16,4 % de `g72z` sin sortear; con 128 partidas, dentro del error)
 con `z = 1`, 16,4 %). La noche anterior `z = 0,5` empeoraba (repartos mal pesados: cambiaba por ruido);
 con los repartos bien pesados conviene arriesgar más, como con 2 jugadores.
 
+**05:24, 7 jugadores con 512 repartos + 512 partículas (`g72aa`, `z = 1`): +1,05 y 17,8 %** (+3,5 ± 1,0
+puntos), contra 16,4 % con 256 + 256 (`g72z`): con 7 jugadores, más repartos también ayudan.
+
+### Dónde estamos (2/12, 05:30)
+
+| Jugadores | Mejor receta hasta ahora | PIMC menos la red | Win rate (red sola) |
+|---|---|---|---|
+| 2 | 4096 repartos nuevos, `z = 0,5`, sin suavizar, sin partículas, canto y cartas (`g20w`) | +9,26 ± 0,70 | 59,8 % (50,0 %) |
+| 3 | 512, temperatura 2, `z = 0,5` (`g30`, confirmación) | +2,40 ± 0,36 | 37,7 % (33,3 %) |
+| 4 | 512, temperatura 2, `z = 0,5` (`g40`, confirmación) | +1,57 ± 0,35 | 26,7 % (25,0 %) |
+| 5 | 256, temperatura 4, `z = 1` (`g50`, confirmación) | +0,84 ± 0,24 | 20,3 % (20,0 %) |
+| 6 | 256, temperatura 4, `z = 1` (`g60`, confirmación) | +0,64 ± 0,19 | 17,8 % (16,7 %) |
+| 7 | 256 + 256 partículas, temperatura 4, `z = 0,5` (`g72za`) / 512 + 512, `z = 1` (`g72aa`) | +1,16 / +1,05 | 17,6 % / 17,8 % (14,3 %) |
+
+- **Qué no sirvió** (con 2 y 7): sortear las jugadas en las simulaciones; PIMC solo en las cartas (los
+  cantos aportan poco pero algo); con 2 jugadores, suavizar o partículas; temperatura 8 en vez de 4.
+- **Qué sigue sumando**: la cantidad de repartos, con 2 y con 7. **Ninguno llegó a su meseta.** Jugando en
+  vivo (hasta 5 s por jugada) entran muchos más que en estas pruebas.
+- **Ronda por ronda**: en las rondas con el mismo canto que la red, PIMC mejora más de las que empeora
+  (2 jugadores, 4096: 6,0 % contra 4,2 %; 7, `g72za`: 2,2 % contra 1,7 %), y cuando cambia el canto,
+  también (2: 38 % contra 31 %; 7: 52 % contra 37 %).
+
+### Próximos pasos
+
+1. **7 jugadores**: juntar lo mejor (`z = 0,5` + 512 repartos + 512 partículas) y subir hasta 1024 + 1024;
+   con 256 partidas para bajar el error.
+2. **2 jugadores**: 8192 repartos, para ver la meseta.
+3. Con las recetas finales de 2 y 7, una corrida por cada 3 a 6 (con partículas para 5 y 6).
+4. Después: el tiempo real por jugada con muchos repartos, para elegir cuántos usar al jugar en vivo.
 ### Forma de trabajo de la etapa G (acordado el 1/12)
 
 Las variantes de PIMC se prueban **solo con 2 y 7 jugadores** (los extremos), hasta llegar a la meseta en
