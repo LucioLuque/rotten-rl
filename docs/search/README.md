@@ -256,6 +256,7 @@ descartada; arreglar conserva lo que encaja y fuerza la carta que se va a tirar.
 | `g72p` | 7 | 256 + 256 partículas, temperatura 2, solo cartas | `z = 1` | **+0,85 ± 0,14** | **16,0 %** (14,3 %) | 3,0 % |
 | `g72y` | 7 | 256, temperatura 8 | `z = 1` | +0,78 ± 0,16 | 15,7 % (14,3 %) | 1,9 % |
 | `g72z` | 7 | 256 + 256 partículas, temperatura 4 | `z = 1` | **+1,07 ± 0,18** | **16,4 %** (14,3 %) | 3,2 % |
+| `g72r` | 7 | 512, temperatura 2, solo cartas | `z = 1` | +0,68 ± 0,13 | 15,4 % (14,3 %) | 1,8 % |
 
 Cada cambio, juzgado con las cartas reales:
 
@@ -291,3 +292,9 @@ ayuda hasta 4 y ahí se estabiliza.
 solo cartas (`g20r`, 56,5 %) quedan un poco abajo. Con un solo rival los repartos ya cuentan casi todos
 (la mitad o más del control), así que no hay nada que arreglar; con 7 jugadores, al revés, suavizar y
 las partículas son lo que más suma. Los cantos de PIMC aportan poco pero algo con 2 jugadores.
+
+**21:24, el control justo de las partículas (`g72r`, 512 repartos nuevos, temperatura 2, solo cartas)**:
++0,68 y 15,4 %, contra +0,45 y 15,1 % con 256 (`g72q`) y +0,85 y 16,0 % con 256 + 256 partículas
+(`g72p`). A igual cantidad de repartos, las partículas suman ~0,2 por partida y ~0,6 puntos de win rate
+(cerca de un error estándar) y casi duplican los repartos efectivos (29 % contra 17 %). Más o menos la
+mitad de la mejora de `g72p` es cantidad y la otra mitad, partículas.
