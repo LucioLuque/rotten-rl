@@ -305,3 +305,11 @@ mitad de la mejora de `g72p` es cantidad y la otra mitad, partículas.
 win rate contra 33,3 % (+4,4 ± 1,0 puntos); con 4, +1,57 y 26,7 % contra 25,0 % (+1,7 ± 1,0). Como
 con 2 y 7, la ganancia está en las cartas (+0,71 y +0,48 puntos de ronda por cambio); los cantos de
 PIMC, neutros.
+
+### Forma de trabajo de la etapa G (acordado el 1/12)
+
+Las variantes de PIMC se prueban **solo con 2 y 7 jugadores** (los extremos), hasta llegar a la meseta en
+cada uno. Con 3 a 6 jugadores, **una sola corrida de confirmación** por cantidad, con la receta del
+extremo más parecido (o una intermedia); solo si una da mal o queda en el ruido se prueba ahí otra
+receta. Cuando 2 y 7 lleguen a su meseta, se decide qué receta final llevar a 3–6. Es la misma regla de
+la etapa C (4, 5 y 6 entrenados con la receta encontrada con 2, 3 y 7).
