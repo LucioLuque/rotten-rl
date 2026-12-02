@@ -146,6 +146,8 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
                        & (state.tricks_won[seat] < state.bids[seat]))
             new, r = jg.step(state, b)
             rec["round_points"] = round_points(state, new, seat)
+            rec["bid_changed"] = (ch & (state.phase == jg.BIDDING)
+                                  & (jnp.arange(jg.MAX_ROUNDS) == state.round_ptr))
             if use_particles:
                 parts = pf.track(params, parts, state, b, new, seat, jax.random.fold_in(k, 11),
                                  temperature)
@@ -175,6 +177,7 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
         base, win_b, rp_net = jax.vmap(lambda s: run_net(k_deal, s))(seats)
         rec["round_points_net"] = rp_net
         rec["round_points"] = rec["round_points"].sum(axis=1)             # [n, R]
+        rec["bid_changed"] = rec["bid_changed"].any(axis=1)               # [n, R]
         rec["round_h"] = jnp.broadcast_to(new_match(k_deal, n, formats).round_h, (n, jg.MAX_ROUNDS))
         return with_p - base, changed, jnp.stack([win_p, win_b]), rec
 
@@ -303,8 +306,13 @@ def report_rounds(recs):
     (only the scores, which the networks see, may differ)."""
     rp, rn, h = recs["round_points"] - 1, recs["round_points_net"] - 1, recs["round_h"]
     live = (recs["round_points"] > 0) & (recs["round_points_net"] > 0)
+    split = []
+    if "bid_changed" in recs:
+        bc = recs["bid_changed"]
+        split = [("mismo canto que la red", live & ~bc), ("canto cambiado por PIMC", live & bc)]
     rows = []
-    for label, m in [("todas", live)] + [(f"mano de {k}", live & (h == k)) for k in range(1, 8)]:
+    for label, m in ([("todas", live)] + split
+                     + [(f"mano de {k}", live & (h == k)) for k in range(1, 8)]):
         if m.sum() == 0:
             continue
         d, mp, mn = (rp - rn)[m], rp[m] >= 10, rn[m] >= 10
