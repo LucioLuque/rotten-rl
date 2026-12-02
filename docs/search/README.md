@@ -247,6 +247,7 @@ descartada; arreglar conserva lo que encaja y fuerza la carta que se va a tirar.
 | | jugadores | repartos | decide | PIMC menos la red | win rate (red sola) | jugadas cambiadas |
 |---|---|---|---|---|---|---|
 | `g20o` | 2 | 1024 | `z = 0,5` | +7,40 ± 0,45 | 57,3 % (50,0 %) | 9,3 % |
+| `g20p` | 2 | 2048 | `z = 0,5` | **+8,07 ± 0,47** | **58,8 %** (50,0 %) | 10,4 % |
 | `g20t` | 2 | 1024, temperatura 2 | `z = 0,5` | +6,15 ± 0,45 | 55,2 % (50,0 %) | 9,4 % |
 | `g20q` | 2 | 512 + 512 partículas | `z = 0,5` | +5,95 ± 0,45 | 56,5 % (50,0 %) | 9,8 % |
 | `g20r` | 2 | 1024, solo cartas | `z = 0,5` | +6,15 ± 0,35 | 56,5 % (50,0 %) | 9,3 % |
@@ -313,6 +314,10 @@ PIMC, neutros.
 16,7 %, +1,2 ± 0,6 puntos). Con 6, ronda por ronda: con el mismo canto que la red (98 % de las rondas)
 PIMC mejora el 1,3 % y empeora el 1,0 %; cuando cambia el canto (2 %), mejora el 49 % y empeora el 39 %.
 Con partículas (como `g72z`) probablemente den más; se decide cuando 7 llegue a su meseta.
+
+**00:00, 2 jugadores con 2048 repartos (`g20p`): +8,07 y 58,8 %**, y sigue subiendo con los repartos
+(128: 54,4 %; 256: 54,7 %; 512: 56,0 %; 1024: 57,3 %; 2048: 58,8 %). Con el mismo canto que la red (88 %
+de las rondas) mejora el 6,1 % y empeora el 3,9 % (cumple 39,4 % contra 37,3 %). Sigue 4096 (`g20w`).
 
 ### Forma de trabajo de la etapa G (acordado el 1/12)
 
