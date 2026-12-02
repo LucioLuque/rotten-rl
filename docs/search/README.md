@@ -262,6 +262,7 @@ descartada; arreglar conserva lo que encaja y fuerza la carta que se va a tirar.
 | `g72z` | 7 | 256 + 256 partículas, temperatura 4 | `z = 1` | **+1,07 ± 0,18** | **16,4 %** (14,3 %) | 3,2 % |
 | `g72r` | 7 | 512, temperatura 2, solo cartas | `z = 1` | +0,68 ± 0,13 | 15,4 % (14,3 %) | 1,8 % |
 | `g72sr` | 7 | 256 + 256 partículas, temperatura 4, simulaciones que sortean (128 partidas) | `z = 1` | +0,91 ± 0,25 | 15,6 % (14,3 %) | 3,3 % |
+| `g72za` | 7 | 256 + 256 partículas, temperatura 4 (128 partidas) | `z = 0,5` | **+1,16 ± 0,31** | **17,6 %** (14,3 %) | 4,9 % |
 | `g30` | 3 | 512, temperatura 2 | `z = 0,5` | **+2,40 ± 0,36** | **37,7 %** (33,3 %) | 5,7 % |
 | `g40` | 4 | 512, temperatura 2 | `z = 0,5` | +1,57 ± 0,35 | 26,7 % (25,0 %) | 4,3 % |
 | `g50` | 5 | 256, temperatura 4 | `z = 1` | +0,84 ± 0,24 | 20,3 % (20,0 %) | 2,1 % |
@@ -333,6 +334,10 @@ por jugada, entran muchos más.
 
 **02:33, 7 jugadores: sortear las jugadas en las simulaciones tampoco ayuda** (`g72sr`, +0,91 y 15,6 %,
 contra +1,07 y 16,4 % de `g72z` sin sortear; con 128 partidas, dentro del error).
+
+**03:42, 7 jugadores con `z = 0,5` sobre la mejor receta (`g72za`): +1,16 y 17,6 %** (+3,3 ± 0,9 puntos;
+con `z = 1`, 16,4 %). La noche anterior `z = 0,5` empeoraba (repartos mal pesados: cambiaba por ruido);
+con los repartos bien pesados conviene arriesgar más, como con 2 jugadores.
 
 ### Forma de trabajo de la etapa G (acordado el 1/12)
 
