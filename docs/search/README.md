@@ -251,6 +251,8 @@ descartada; arreglar conserva lo que encaja y fuerza la carta que se va a tirar.
 | `g20t` | 2 | 1024, temperatura 2 | `z = 0,5` | +6,15 ± 0,45 | 55,2 % (50,0 %) | 9,4 % |
 | `g20q` | 2 | 512 + 512 partículas | `z = 0,5` | +5,95 ± 0,45 | 56,5 % (50,0 %) | 9,8 % |
 | `g20r` | 2 | 1024, solo cartas | `z = 0,5` | +6,15 ± 0,35 | 56,5 % (50,0 %) | 9,3 % |
+| `g20u` | 2 | 1024, simulaciones que sortean | `z = 0,5` | +6,18 ± 0,43 | 56,3 % (50,0 %) | 8,5 % |
+| `g20v` | 2 | 1024 | `z = 0,25` | +7,48 ± 0,49 | 56,9 % (50,0 %) | 10,6 % |
 | `g72v` | 7 | 256, temperatura 2 | `z = 1` | +0,15 ± 0,17 | 15,1 % (14,3 %) | 1,7 % |
 | `g72x` | 7 | 256, temperatura 4 | `z = 1` | **+0,80 ± 0,16** | **15,8 %** (14,3 %) | 1,6 % |
 | `g72q` | 7 | 256, temperatura 2, solo cartas | `z = 1` | +0,45 ± 0,14 | 15,1 % (14,3 %) | 1,8 % |
@@ -318,6 +320,10 @@ Con partículas (como `g72z`) probablemente den más; se decide cuando 7 llegue 
 **00:00, 2 jugadores con 2048 repartos (`g20p`): +8,07 y 58,8 %**, y sigue subiendo con los repartos
 (128: 54,4 %; 256: 54,7 %; 512: 56,0 %; 1024: 57,3 %; 2048: 58,8 %). Con el mismo canto que la red (88 %
 de las rondas) mejora el 6,1 % y empeora el 3,9 % (cumple 39,4 % contra 37,3 %). Sigue 4096 (`g20w`).
+
+**00:40, 2 jugadores: sortear las jugadas en las simulaciones empeora** (`g20u`, 56,3 % contra 57,3 %
+jugando la más probable) y **`z = 0,25` da lo mismo que `z = 0,5`** (`g20v`, 56,9 %). Con 2 jugadores lo
+único que sigue sumando es la cantidad de repartos.
 
 ### Forma de trabajo de la etapa G (acordado el 1/12)
 
