@@ -1,5 +1,8 @@
 # Plan del proyecto
 
+**Dónde estamos (2/12/2026):** etapas A a F terminadas; en la **G** (búsqueda al jugar, `docs/search/`).
+El avance de cada etapa está en "Avance por etapa", más abajo; la foto del momento, en `docs/estado.md`.
+
 ## Plan desde el 16/11/2026: medir mejor, mejorar la receta, escalar
 
 Al 16/11, `s20`, `s30` y `u72` (2, 3 y 7 jugadores) están en meseta con PPO y self-play; no la
@@ -41,7 +44,7 @@ Duraciones estimadas, según las noches de lab que haya.
 Lo exacto de la ronda 2 con 5 a 7 jugadores (agrupación C, `docs/segunda-ronda/`) entra en C solo si
 hace falta como control. El plan del 9/11 (abajo) queda como historia.
 
-### Estado al 17/11
+### Avance por etapa (desde el 17/11)
 
 Regla: el plan se sigue en orden; si algo se saltea, se reordena o se descarta, lo decido yo y queda
 anotado acá con fecha y motivo.

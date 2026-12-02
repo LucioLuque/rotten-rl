@@ -3,7 +3,8 @@
 | Qué | Dónde |
 |---|---|
 | Plan del proyecto, objetivo final, diseño de observación, recompensa y métricas | `plan.md` |
-| Estado actual: corridas, resultados y próximos pasos | `estado.md` |
+| Estado actual (una foto: dónde estamos, lo mejor que hay, qué corre, próximos pasos, cómo retomar) | `estado.md` |
+| Historia: el estado.md viejo, con todas las novedades hasta el 2/12/2026 | `historia.md` |
 | Trabajos sobre juegos parecidos y qué tomar de cada uno | `bibliografia.md` |
 | Un reporte por noche de corridas (nombrado por la fecha en que empieza la noche) | `reportes/` |
 | La ronda de 1 carta resuelta sin RL: qué es, cómo se calcula y resultados | `primera-ronda/` |
@@ -15,7 +16,7 @@
 | Objetivo de ganar la partida: probabilidad de ganar como recompensa, validación y resultados (no aporta) | `match_value/` |
 | Robustez: un explotador entrenado contra el agente congelado (`train_ppo --opponent`) | `robustness/` |
 | Tamaño de la red: prueba con 1024 | `net_size/` |
-| Búsqueda (PIMC): rival más fuerte, análisis de decisiones y, más adelante, jugador | `search/` |
+| Búsqueda al jugar (etapa G): PIMC, filtro de partículas, resultados y próximos pasos | `search/` |
 | Tarea auxiliar: adivinar las manos ajenas (`train_ppo --aux_hands`) | `aux_hands/` |
 | Cómo retomar un agente entrenado (tasa al retomar, de cero contra en tramos) | `resume/` |
 | Canto y juego en redes separadas (etapa B) | `split_policy/` |

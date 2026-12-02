@@ -17,7 +17,8 @@ rotten_rl/                    paquete
   tournament_report.py        tablas y ranking de los torneos
   match_value/                probabilidad de ganar la partida según los puntajes (docs/match_value/)
   profiles/                   perfiles de juego (reglas, partidas guardadas) para medir contra estilos
-  search/pimc.py              PIMC sobre el motor en JAX: rival y analizador de decisiones (docs/search/)
+  search/                     búsqueda al jugar sobre el motor en JAX (docs/search/): PIMC, repartos,
+                              filtro de partículas (ver su __init__.py)
   exact/                      partes del juego resueltas sin RL (ver su README.md)
     round1.py                 la ronda de 1 carta: equilibrio (CFR) y comparaciones
     round2/                   la ronda de 2 cartas, en C++ (MCCFR)
@@ -43,8 +44,10 @@ scripts/
   exact/                      resolver la ronda de 1 carta, analizar la de 2 y comparar el agente
   match_value/fit_win_prob.py ajuste de la probabilidad de ganar
   profiles/screenshots.py     capturas de la interfaz sin ventana
-  search/analyze_decisions.py PIMC: analizar las decisiones del agente o jugar contra él
+  search/analyze_decisions.py PIMC: jugar contra la red (y juzgar cada cambio), analizar, medir el tiempo
+  agents/export_agents.py     copiar el agente de cada cantidad de jugadores a data/agents/
   dev/                        herramientas de desarrollo
+data/agents/                  el agente para jugar de cada cantidad de jugadores (lo que carga play.py)
 tests/                        tests con pytest (tests/data: observaciones de referencia)
 docs/                         documentación (índice en docs/README.md)
 ```
@@ -55,6 +58,9 @@ docs/                         documentación (índice en docs/README.md)
   los asientos, el juego entero en la GPU (~30 veces más rápido que el de PyTorch). Self-play, o
   contra una red congelada (`--opponent`) o una liga de redes (`--league`). Estado y resultados en
   `docs/estado.md`, plan en `docs/plan.md` y un reporte por noche en `docs/reportes/`.
+- **Búsqueda al jugar** (`rotten_rl/search/`): PIMC sobre la red entrenada, con los repartos pesados
+  por todo lo jugado en la ronda y un filtro de partículas; le gana a la red sola con 2 a 7 jugadores
+  (`docs/search/README.md`).
 - **Evaluación** (`rotten_rl/jax_engine/evaluate.py`, `scripts/jax_engine/tournament.py`): contra el
   azar, una heurística y otras redes, con repartos duplicados (cada reparto con el agente en cada
   asiento) y error estándar.

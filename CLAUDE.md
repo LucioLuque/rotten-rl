@@ -1,8 +1,8 @@
 # rotten-rl
 
 RL para La Podrida (Oh Hell) sobre OpenSpiel. Estructura y uso en `README.md`; plan y métricas en
-`docs/plan.md`; estado actual, corridas y próximos pasos en `docs/estado.md` (leerlo al empezar y
-actualizarlo al terminar algo); bibliografía y qué aplicar en `docs/bibliografia.md`; un reporte
+`docs/plan.md`; estado actual en `docs/estado.md` (leerlo al empezar; al terminar algo, reemplazar lo que
+cambió: es una foto, no un diario, y la historia va a los reportes); bibliografía y qué aplicar en `docs/bibliografia.md`; un reporte
 por noche de corridas en `docs/reportes/<fecha en que empieza la noche>.md`; índice de todo en
 `docs/README.md`. Mantener actualizados todos los `.md` que cambien con el trabajo.
 
@@ -22,8 +22,8 @@ implementa la interfaz de `base.py` (evaluación, logging, checkpoints y cola so
   reconecta si se cae y corre hasta la hora que se le pase (por defecto 07:00; pasarle cuándo cierra
   el lab, ver abajo; detalle en `NOTAS_LOCALES.md`, fuera de git). Con
   la VPN arriba, `ssh labs004` entra sin contraseña (alias en `~/.ssh/config` de la laptop).
-- Cada noche ver `hostname`: el lab puede asignar otra máquina (-04 hasta el 27/10, -17 el 27,
-  -19 el 28). Si cambió, armar el entorno de cero (`docs/tecnico/lab-s004.md`, "Entorno") y subir
+- Cada noche ver `hostname`: desde el 14/11 la nuestra es la **-14**, por el slot 2 (`ssh labs004b`;
+  `labs004` entra a la -13, que no usamos). El lab puede asignar otra máquina si la nuestra no responde. Si cambió, armar el entorno de cero (`docs/tecnico/lab-s004.md`, "Entorno") y subir
   desde `runs/lab/<máquina anterior>/` lo que haya que retomar.
 - Las corridas viven en `tmux` en el lab: siguen aunque se corte la VPN o se apague la laptop.
 - Comandos remotos siempre como `ssh labs004 'bash -lc "..."'`: sin shell de login no se cargan
