@@ -56,7 +56,8 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Próximos pasos
 
-1. `queue48` (meseta de 2 y 7 jugadores; termina ~01:40 del 4/12).
+1. `queue48` (meseta de 2 y 7 jugadores) y, agregadas al final, `g20y` y `g20z` (lo mejor de 7 con 2
+   jugadores: `z = 0,5`, temperatura 4, partículas; 512 + 512 y 2048 + 2048). Termina ~02:40 del 4/12.
    Después, `queue49` (`docs/search/queue49.txt`): `g72c4k`, la receta de 2 jugadores (4096 repartos,
    `z = 0,5`, sin temperatura ni partículas) con 7, 128 partidas, ~8 h 40 min (estimado). La lanza el
    temporizador `podrida-launch-1205` el 4/12 a las 12:05, después del evento del aula.
