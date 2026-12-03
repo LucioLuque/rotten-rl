@@ -8,3 +8,5 @@ g72b2 --script scripts/search/analyze_decisions.py --mode play --formats --infer
 # Con el mismo cómputo que g72b1 (512 + 512) y con el de g20w (2048 + 2048 = 4096).
 g20y --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 512 --samples 512 --particles 512 --z 0.5 --temperature 4 --out ~/scratch/pimc/g20y.md
 g20z --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w20_jaxppo2p_formats_h256_24M_s0_20261126-120130 --players 2 --matches 512 --samples 2048 --particles 2048 --z 0.5 --temperature 4 --out ~/scratch/pimc/g20z.md
+# Adelanto de g72c4k (queue49): la receta de 2 jugadores con 7, solo 32 partidas (~2 h 10 min).
+g72c4k32 --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 32 --samples 4096 --z 0.5 --out ~/scratch/pimc/g72c4k32.md
