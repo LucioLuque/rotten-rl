@@ -56,7 +56,10 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Próximos pasos
 
-1. `queue48` (meseta de 2 y 7 jugadores).
+1. `queue48` (meseta de 2 y 7 jugadores; termina ~01:40 del 4/12).
+   Después, `queue49` (`docs/search/queue49.txt`): `g72c4k`, la receta de 2 jugadores (4096 repartos,
+   `z = 0,5`, sin temperatura ni partículas) con 7, 128 partidas, ~8 h 40 min (estimado). La lanza el
+   temporizador `podrida-launch-1205` el 4/12 a las 12:05, después del evento del aula.
 2. Con las recetas finales de 2 y 7, una confirmación por cada 3 a 6 (con partículas en 5 y 6).
 3. Elegir cuántos repartos usar en vivo (hasta 5 s por jugada) y llevar PIMC a `play.py`.
 4. Después de G: etapa I (explicar las decisiones con las cuentas de PIMC), H (estilo de cada rival) y
