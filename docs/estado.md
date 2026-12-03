@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 2/12/2026 23:30.
+Actualizado: 3/12/2026 08:10.
 
 ## Dónde estamos
 
@@ -45,12 +45,12 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Qué corre
 
-- **Nada: el lab no volvió después de la reserva del aula del 2/12 (hasta las 17:30).** A las 18:15,
-  19:06 y 20:01 la conexión a `labs004b` autentica y se cierra enseguida (código 1, sin mensaje), el
-  síntoma de máquinas todavía en Windows. No insistí más esa noche (conectarse mientras reinician nos
-  puede mover de máquina); VPN apagada. A las 23:28 seguía igual, **y también el slot 1** (`labs004`,
-  la -13): no es solo nuestra máquina, es todo el lab (o nuestro usuario). Hay que preguntarle a
-  Stefano Ruberto (IT).
+- **Nada: no hay acceso al lab desde la reserva del aula del 2/12 (hasta las 17:30).** La conexión a
+  `labs004b` autentica y se cierra enseguida (código 1, sin mensaje): el 2/12 a las 18:15, 19:06, 20:01 y
+  23:28 (esa vez también el slot 1, `labs004`, la -13), y el 3/12 a las 08:06, ya pasado el reinicio de
+  las 07:30 y sin eventos en el calendario. No es un problema de horario: hay que preguntarle a
+  Stefano Ruberto (IT). Mientras tanto no insisto (conectarse de más nos puede mover de máquina); VPN
+  apagada.
 - **Lista para lanzar: `queue48`** (`docs/search/queue48.txt`): `g20x` (2 jugadores, 8192 repartos),
   `g72b1` (7, `z = 0,5` + 512 + 512 partículas, 256 partidas) y `g72b2` (7, 1024 + 1024, 128 partidas).
   ~10 h 30 min en total.
