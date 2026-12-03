@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 3/12/2026 08:10.
+Actualizado: 3/12/2026 10:15.
 
 ## Dónde estamos
 
@@ -45,15 +45,16 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Qué corre
 
-- **Nada: no hay acceso al lab desde la reserva del aula del 2/12 (hasta las 17:30).** La conexión a
-  `labs004b` autentica y se cierra enseguida (código 1, sin mensaje): el 2/12 a las 18:15, 19:06, 20:01 y
-  23:28 (esa vez también el slot 1, `labs004`, la -13), y el 3/12 a las 08:06, ya pasado el reinicio de
-  las 07:30 y sin eventos en el calendario. No es un problema de horario: hay que preguntarle a
-  Stefano Ruberto (IT). Mientras tanto no insisto (conectarse de más nos puede mover de máquina); VPN
-  apagada.
-- **Lista para lanzar: `queue48`** (`docs/search/queue48.txt`): `g20x` (2 jugadores, 8192 repartos),
-  `g72b1` (7, `z = 0,5` + 512 + 512 partículas, 256 partidas) y `g72b2` (7, 1024 + 1024, 128 partidas).
-  ~10 h 30 min en total.
+- **Nada todavía; `queue48` se lanza hoy a las 15:35.** Después de la reserva del 2/12 no hubo acceso
+  (la conexión autenticaba y se cerraba, en los dos slots, hasta el 3/12 a las 08:06). A las 10:04 del
+  3/12 la -14 volvió (encendida desde las 09:53), con `~/scratch` intacto. Pero apareció en el
+  calendario un evento nuevo, **hoy de 11:00 a 15:00** (lab cerrado de 10:30 a 15:30), y la cola no
+  lanzó nada (`--no_launch_after lab`). La lanza el temporizador `podrida-launch-1535` (archivo en
+  `/etc/systemd/system`) con `scripts/lab/relaunch_queue.sh queue48 queue48b`, que levanta también el
+  vigilante y el respaldo. Log en `runs/lab/launch_1535.log`.
+- **`queue48`** (`docs/search/queue48.txt`): `g20x` (2 jugadores, 8192 repartos), `g72b1` (7,
+  `z = 0,5` + 512 + 512 partículas, 256 partidas) y `g72b2` (7, 1024 + 1024, 128 partidas). ~10 h 30 min
+  en total: termina alrededor de las 02:00 del 4/12, antes del cierre de las 07:00.
 
 ## Próximos pasos
 
