@@ -33,7 +33,7 @@ por proceso; con 7, `--obs_bf16`. Corridas en `runs/lab/labo-s004-14/runs/`.
 | 6 | 256, temperatura 4, `z = 1` (confirmación) | +0,64 | 17,8 % (16,7 %) |
 | 7 | 512 + 512 partículas, temperatura 4, `z = 1` | +1,05 | 17,8 % (14,3 %) |
 
-Con 2 y con 7, sigue subiendo con más repartos: ninguno llegó a su meseta. Al jugar en vivo, hasta 5 s
+Con 2 jugadores llegó a la meseta: con 8192 repartos (`g20x`, 3/12) da +9,78 ± 0,71 y 59,2 %, lo mismo que con 4096 dentro del ruido y al doble de tiempo; queda 4096. Con 7 todavía sube (`g72b1` y `g72b2`, en curso). Al jugar en vivo, hasta 5 s
 por jugada está bien (en la GPU, una jugada con 1024 repartos tarda 7 a 25 ms; en 4 núcleos de CPU, 0,5 a
 1,9 s). Resultados de cada corrida: `runs/lab/labo-s004-14/pimc/`.
 
