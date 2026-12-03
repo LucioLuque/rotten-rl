@@ -1,0 +1,2 @@
+# Etapa G, 4/12 desde las 12:05 (docs/search/): la receta de 2 jugadores (4096 repartos, z 0,5, sin temperatura ni partículas) con 7. Mismos repartos (--seed 2026).
+g72c4k --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 128 --samples 4096 --z 0.5 --out ~/scratch/pimc/g72c4k.md
