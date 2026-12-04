@@ -256,6 +256,44 @@ fuerte de evaluación** cuando la heurística quede chica.
   rival actualizando un modelo con lo que se ve; sin garantías en información imperfecta) y
   [Ganzfried et al. 2022](https://arxiv.org/abs/2212.06027) (varios jugadores, información imperfecta).
 
+### Agregado el 4/12/2026 (links que me pasaron y búsqueda; leído el README, los papers en HTML, cortados)
+
+- **SchafkopfRL** — [Emrich, GitHub](https://github.com/tobiasemrich/SchafkopfRL#pimc-agent) ·
+  **alta** (antecedente directo) · README. Schafkopf, juego de bazas de 4 jugadores. PIMC(n, m): n
+  repartos al azar, en cada uno m iteraciones de MCTS con jugadas casi al azar, y elige la jugada más
+  visitada. **HP-PIMC**: una red (LSTM) predice en qué mano está cada carta y con eso se inventan los
+  repartos. Ranking del autor: HP-PIMC > imitación de humanos > PIMC > PPO con LSTM > PPO lineal. Lo
+  mismo que vimos: PIMC le gana a la red de PPO, y pesar los repartos ayuda. Nuestro PIMC ya simula con
+  la red y pesa con la política de los rivales (Policy Inference), más partículas; su red de
+  ubicación de cartas (como Solinas 2019) solo nos serviría para ganar velocidad.
+- **SDMCTS** — Bitan y Kraus, 2017 ([arXiv 1709.09451](https://arxiv.org/abs/1709.09451)) · baja por
+  ahora · abstract. ISMCTS en *Cheat* (cartas con mentiras) con un modelo, entrenado con partidas de
+  personas, de las jugadas ocultas de los rivales; contra 120 personas, mejora cuanto mejor predice el
+  modelo. Sirve para la etapa H y para "un modelo de cada rival dentro de PIMC" (`docs/plan.md`), si
+  algún día juntamos partidas de personas.
+- **EPIMC** — Arjonilla, Saffidine y Cazenave, IEEE CoG 2024
+  ([arXiv 2408.02380](https://arxiv.org/abs/2408.02380)) · media · HTML (hasta ~70 %). PIMC que
+  **posterga la información perfecta**: con cada reparto muestreado baja hasta la profundidad d (una
+  jugada al azar por muestra), arma con eso un subjuego sobre conjuntos de información, valúa las hojas
+  con información perfecta (rollouts al azar o minimax) y lo resuelve con CFR+ (1000 iteraciones) o
+  *information set search*. Con d = 1 es PIMC. Probado que más profundidad no aumenta el *strategy
+  fusion* y que alguna lo reduce. Solo juegos chicos de 2 jugadores (Dark Chess 4x4, Dark Hex, Phantom
+  Tic-Tac-Toe, Battleship, un juego de cartas): en Dark Chess a 100 s, 80 % / 65 % / 45 % contra PIMC
+  con d = 3 / 2 / 1; **en el juego de cartas y en Battleship la profundidad no ayudó**, porque las
+  observaciones son públicas (como en La Podrida: todos ven cada carta jugada). No trata la
+  *non-locality*; dicen que una red como evaluador de hojas mejoraría. Para nosotros: candidato si PIMC
+  se estanca, junto con αμ e ISMCTS, pero ellos mismos no ven mejora en juegos de cartas, y con 7
+  jugadores un CFR por decisión es caro.
+- **AlphaZe\*\*** — Blüml, Czech y Kersting, Frontiers in AI 2023
+  ([texto](https://pmc.ncbi.nlm.nih.gov/articles/PMC10213697/)) · **alta** para "entrenar con la
+  búsqueda" (`docs/plan.md`) · HTML (hasta ~35 %). AlphaZero con PIMC en vez de MCTS: en cada reparto
+  muestreado, una búsqueda PUCT de 800 nodos; **promedia las políticas de los repartos** (PC-PIMC) en
+  vez de sumar los valores, y entrena la red (que ve solo lo que sabe el jugador) con esa política y
+  el resultado de la partida. Primeras épocas con el estado real (*TrueSight Learning*). Stratego
+  reducido y Dark Hex, 2 jugadores: buen nivel, pero pierde con P2SRO y no llega a DeepNash. Dicen que
+  más repartos no resuelven el *strategy fusion*. Es el antecedente más cercano de lo que tenemos
+  anotado: la red imita a PIMC y se repite.
+
 ## 3b. Explicabilidad en agentes de juegos (agregado el 1/12/2026)
 
 Búsqueda web, solo resúmenes. **No encontré trabajos de explicabilidad para juegos de cartas de
@@ -283,6 +321,23 @@ bazas**: es un hueco.
   ([arXiv 2107.01078](https://arxiv.org/abs/2107.01078)); explicar MCTS con minería de procesos
   ([arXiv 2503.23326](https://arxiv.org/abs/2503.23326)); explicar agentes de StarCraft a no expertos
   ([arXiv 1711.06953](https://arxiv.org/abs/1711.06953)).
+
+**Agregado el 4/12/2026** (un resumen general de explicabilidad en RL que me pasaron; sin papers
+leídos). Qué encaja con la etapa I:
+
+- **Contrafactuales** ("¿qué tendría que cambiar para que eligiera otra cosa?"): es lo que PIMC da
+  casi gratis ("si el rival 2 tiene el as de triunfo, convenía la otra"), y el análisis de cada
+  cambio con las cartas reales (`g20x`, `docs/search/`) ya es uno. Con el motor en JAX, simular la
+  alternativa es barato.
+- **Descomponer el resultado**: sin reentrenar, PIMC separa los puntos esperados de la probabilidad de
+  cumplir el canto.
+- **Resumir trayectorias** (mostrar solo los momentos críticos): las jugadas donde PIMC y la red no
+  coinciden y la diferencia es grande. Nuevo y barato.
+- **Destilar en árboles o reglas** (VIPER, POETREE, U-Trees, SILVER): para jugar no (se pierde
+  fuerza), pero **destilar solo el canto en un árbol chico** podría dar reglas legibles ("con 2
+  triunfos altos y 5 cartas, cantá 2"). Nuevo.
+- **SHAP y mapas de saliencia**: ya anotados en el plan, menos confiables con 1079 valores de entrada.
+- **RL jerárquico**: no aplica (canto y juego separados no mejoró, etapa B).
 
 ## 4. Teoría: varios jugadores y suma general
 
