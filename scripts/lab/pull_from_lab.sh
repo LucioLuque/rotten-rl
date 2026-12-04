@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copia a la laptop lo que hay en ~/scratch del lab (corridas, logs, colas y, con --tables, las
+# Copia a la laptop lo que hay en ~/scratch del lab (corridas, logs, colas, resultados de PIMC y, con --tables, las
 # tablas de la ronda 2), para no perderlo si el lab nos cambia de máquina o se borra el scratch.
 # Incremental (rsync): correrlo varias veces en la noche y una última después del corte de las
 # 06:55, antes de las 07:00. Queda en runs/lab/<máquina>/ (runs/ no se commitea).
@@ -55,6 +55,7 @@ for state in "$dest"/runs/*/state; do
   ls -d "$state"/ckpt_ep* | { grep -vxF "$newest" || true; } | xargs -r rm -rf
 done
 rsync "${opts[@]}" "$LAB":scratch/logs/ "$dest/logs/"
+rsync "${opts[@]}" "$LAB":scratch/pimc/ "$dest/pimc/"   # PIMC results (scripts/search/analyze_decisions.py --out)
 rsync "${opts[@]}" --include '*.txt*' --include '*.sh' --exclude '*' "$LAB":scratch/ "$dest/"
 if [ "${1:-}" = "--tables" ]; then
   rsync "${opts[@]}" --exclude '*.prev' --exclude '*.tmp' --exclude 'n3_exact.bin' "$LAB":scratch/round2/ "$dest/round2/"
