@@ -256,7 +256,7 @@ fuerte de evaluación** cuando la heurística quede chica.
   rival actualizando un modelo con lo que se ve; sin garantías en información imperfecta) y
   [Ganzfried et al. 2022](https://arxiv.org/abs/2212.06027) (varios jugadores, información imperfecta).
 
-### Agregado el 4/12/2026 (links que me pasaron y búsqueda; leído el README, los papers en HTML, cortados)
+### Agregado el 3/12/2026 (links que me pasaron y búsqueda; leído el README, los papers en HTML, cortados)
 
 - **SchafkopfRL** — [Emrich, GitHub](https://github.com/tobiasemrich/SchafkopfRL#pimc-agent) ·
   **alta** (antecedente directo) · README. Schafkopf, juego de bazas de 4 jugadores. PIMC(n, m): n
@@ -322,7 +322,7 @@ bazas**: es un hueco.
   ([arXiv 2503.23326](https://arxiv.org/abs/2503.23326)); explicar agentes de StarCraft a no expertos
   ([arXiv 1711.06953](https://arxiv.org/abs/1711.06953)).
 
-**Agregado el 4/12/2026** (un resumen general de explicabilidad en RL que me pasaron; sin papers
+**Agregado el 3/12/2026** (un resumen general de explicabilidad en RL que me pasaron; sin papers
 leídos). Qué encaja con la etapa I:
 
 - **Contrafactuales** ("¿qué tendría que cambiar para que eligiera otra cosa?"): es lo que PIMC da
