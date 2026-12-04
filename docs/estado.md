@@ -33,7 +33,7 @@ por proceso; con 7, `--obs_bf16`. Corridas en `runs/lab/labo-s004-14/runs/`.
 | 6 | 256, temperatura 4, `z = 1` (confirmación) | +0,64 | 17,8 % (16,7 %) |
 | 7 | 512 + 512 partículas, temperatura 4, `z = 1` | +1,05 | 17,8 % (14,3 %) |
 
-Con 2 jugadores llegó a la meseta: con 8192 repartos (`g20x`, 3/12) da +9,78 ± 0,71 y 59,2 %, lo mismo que con 4096 dentro del ruido y al doble de tiempo; queda 4096. Con 7, `g72b1` (`z = 0,5` + 512 + 512 partículas, temperatura 4, 256 partidas) da +1,20 ± 0,20 y 16,7 % (red sola 14,3 %): en puntos, a la par de `g72za` y `g72aa` (+1,16 y +1,05, con la mitad de error), pero no más; `g72b2` (1024 + 1024, 128 partidas) da +1,34 ± 0,31 y 16,5 %: sigue en la misma zona, el doble de cómputo no la mueve claramente. Al jugar en vivo, hasta 5 s
+Con 2 jugadores llegó a la meseta: con 8192 repartos (`g20x`, 3/12) da +9,78 ± 0,71 y 59,2 %, lo mismo que con 4096 dentro del ruido y al doble de tiempo; queda 4096. La receta de 7 (temperatura 4 + partículas) con 2 es mucho peor: +3,53 (`g20y`, 512 + 512) y +4,19 (`g20z`, 2048 + 2048, contra +9,26 con 4096 sin suavizar). Con 7, `g72b1` (`z = 0,5` + 512 + 512 partículas, temperatura 4, 256 partidas) da +1,20 ± 0,20 y 16,7 % (red sola 14,3 %): en puntos, a la par de `g72za` y `g72aa` (+1,16 y +1,05, con la mitad de error), pero no más; `g72b2` (1024 + 1024, 128 partidas) da +1,34 ± 0,31 y 16,5 %: sigue en la misma zona, el doble de cómputo no la mueve claramente. Al jugar en vivo, hasta 5 s
 por jugada está bien (en la GPU, una jugada con 1024 repartos tarda 7 a 25 ms; en 4 núcleos de CPU, 0,5 a
 1,9 s). Resultados de cada corrida: `runs/lab/labo-s004-14/pimc/`.
 
