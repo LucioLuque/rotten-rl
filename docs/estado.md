@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 3/12/2026 15:55.
+Actualizado: 4/12/2026 05:30.
 
 ## Dónde estamos
 
@@ -45,22 +45,15 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Qué corre
 
-- **`queue48b` (= `queue48`) en la -14 desde las 15:35 del 3/12.** Después de la reserva del 2/12 no hubo
-  acceso hasta el 3/12 a la mañana, y un evento nuevo del aula (3/12, de 11:00 a 15:00) atrasó el
-  lanzamiento; lo hizo el temporizador `podrida-launch-1535` (`relaunch_queue.sh queue48 queue48b`).
-  Vigilante (`podrida-watch`, salida en `runs/lab/labo-s004-14/logs/watch_queue48b.out`) y respaldo
-  (`podrida-backup`) activos; VPN prendida hasta que termine.
-- **`queue48`** (`docs/search/queue48.txt`): `g20x` (2 jugadores, 8192 repartos), `g72b1` (7,
-  `z = 0,5` + 512 + 512 partículas, 256 partidas) y `g72b2` (7, 1024 + 1024, 128 partidas). ~10 h 30 min
-  en total: termina alrededor de las 02:00 del 4/12, antes del cierre de las 07:00.
+- **Nada.** `queue48b` terminó el 4/12 a las 05:14 (reporte: `docs/reportes/2026-12-02.md`). VPN apagada.
+- **`queue49`** (`docs/search/queue49.txt`): `g72c4k`, la receta de 2 jugadores (4096 repartos,
+  `z = 0,5`, sin temperatura ni partículas) con 7, 128 partidas, ~8 h 40 min (estimado). La lanza el
+  temporizador `podrida-launch-1205` el 4/12 a las 12:05, después del evento del aula (10:00 a 11:30).
 
 ## Próximos pasos
 
-1. `queue48` (meseta de 2 y 7 jugadores) y, agregadas al final, `g20y` y `g20z` (lo mejor de 7 con 2
-   jugadores: `z = 0,5`, temperatura 4, partículas; 512 + 512 y 2048 + 2048). Al final, `g72c4k32`: adelanto de `g72c4k` con 32 partidas (~2 h 10 min). Termina ~04:50 del 4/12.
-   Después, `queue49` (`docs/search/queue49.txt`): `g72c4k`, la receta de 2 jugadores (4096 repartos,
-   `z = 0,5`, sin temperatura ni partículas) con 7, 128 partidas, ~8 h 40 min (estimado). La lanza el
-   temporizador `podrida-launch-1205` el 4/12 a las 12:05, después del evento del aula.
+1. `queue49` (`g72c4k`): ¿la receta de 2 con 4096 repartos es la mejor también con 7? Medir el tiempo
+   por jugada con 7 y 4096 repartos (hasta 5 s en vivo).
 2. Con las recetas finales de 2 y 7, una confirmación por cada 3 a 6 (con partículas en 5 y 6).
 3. Elegir cuántos repartos usar en vivo (hasta 5 s por jugada) y llevar PIMC a `play.py`.
 4. Después de G: etapa I (explicar las decisiones con las cuentas de PIMC), H (estilo de cada rival) y
