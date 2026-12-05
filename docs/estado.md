@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 4/12/2026 21:00.
+Actualizado: 4/12/2026 22:15.
 
 ## Dónde estamos
 
@@ -45,9 +45,14 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Qué corre
 
-- **Nada.** `queue49` (`g72c4k`) terminó el 4/12 a las 20:41 (reporte: `docs/reportes/2026-12-02.md`). VPN
-  apagada. A las 20:42 una consulta del vigilante cayó en la -11 (falla de DNS en el lab); a las 20:48
-  seguíamos en la -14.
+- **`queue50` en la -14 desde las 22:06 del 4/12** (`docs/search/queue50.txt`): confirmación de las
+  recetas finales. `g31` (3 jugadores) y `g41` (4) con la de 2 (4096 repartos, `z = 0,5`, sin suavizar);
+  `g51` (5) y `g41b` (4) con la de 7 (512 + 512 partículas, `z = 0,5`, temperatura 4). ~8 h estimadas,
+  pero **la GPU la comparte otro usuario** (`hsalomon`, entrenando): puede tardar más; si no entra antes
+  del corte de las 07:25, se saca lo último de la cola. Vigilante (`podrida-watch`, salida en
+  `runs/lab/labo-s004-14/logs/watch_queue50.out`) y respaldo (`podrida-backup`); VPN prendida.
+- **`queue51`** (`g61`, 6 jugadores con la receta de 7, ~2 h 40 min): la lanza el temporizador
+  `podrida-launch-1335` el 5/12 a las 13:35, después del evento del aula (08:00 a 13:00).
 
 ## Próximos pasos
 
