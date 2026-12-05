@@ -33,6 +33,7 @@ Todo en JAX, vectorizado sobre repartos y jugadas:
 | `likelihood.py` | Qué tan probable hace un reparto lo que hicieron los demás en la ronda (`history_log_likelihood`, `bid_log_likelihood`) |
 | `rollout.py` | Jugar el resto de la ronda con la red |
 | `particles.py` | El filtro de partículas sobre las manos ocultas a lo largo de la ronda |
+| `agent.py` | `PimcAgent`: PIMC como jugador del juego de pyspiel (`play.py --pimc`): rearma la partida en JAX desde el historial (repartos de las acciones de azar, formato, jugadas) y lleva un filtro de partículas por asiento; `recipe(n)` da la receta final |
 | `pimc.py` | PIMC: `draw_deals` (repartos nuevos y partículas, con sus pesos), `deal_values`, `decide` (cambia la jugada de la red solo con margen), `pimc_action` |
 - `tests/test_search_pimc.py`: los repartos respetan lo que sabe el jugador, la simulación coincide
   con un loop común y los valores cubren exactamente las jugadas legales (6 tests, pasan en la -14).
@@ -397,4 +398,13 @@ en la -14). CPU: 4 núcleos (`taskset -c 0-3`) sin GPU, como en una compu sin GP
   Si hace falta, 2048 repartos tardarían ~2,4 s (con 2 jugadores, 2048 dio +8,07 contra +9,26 con 4096).
 - El tiempo crece en proporción a los repartos y a los jugadores (2 → 4 jugadores: el doble).
 - Resultados en `runs/lab/labo-s004-14/pimc/time_{gpu,cpu}_<n>p.md`.
+
+## 5/12: PIMC en `play.py`
+
+`python scripts/play.py --players 4 --pimc`: los rivales juegan con su red (por defecto el agente de
+`data/agents/<n>p`) más PIMC con la receta final (`search/agent.py`, `recipe`); `--pimc_samples N` usa
+menos repartos (más rápido en CPU). Al empezar compila (hasta un minuto); después, cada jugada de un
+rival tarda lo de la tabla de arriba. Necesita JAX, que no corre en el servidor (CPU sin AVX2): en una
+compu con AVX2, o en el lab. Tests: `tests/test_search_agent.py` (la partida que rearma sigue a la de
+pyspiel jugada por jugada, con formatos y partículas; 5, pasan en la -14).
 

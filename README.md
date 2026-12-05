@@ -86,6 +86,7 @@ python scripts/jax_engine/train_ppo.py --players 2 --seeds 0,1,2,3 --games 12000
 # torneo entre corridas (ver el docstring para el formato de --agents)
 python scripts/jax_engine/tournament.py --players 2 --agents heuristic,runs/s20_* --out torneo.md
 python scripts/play.py      # jugar; con --profile guarda tus decisiones (docs/profiles/)
+python scripts/play.py --players 4 --pimc   # los rivales buscan con PIMC sobre su red (necesita JAX)
 python scripts/exact/solve_round1.py      # la ronda de 1 carta resuelta (CPU, ~30–40 min)
 pytest                      # los tests de JAX necesitan un procesador con AVX2 (el servidor no tiene)
 ```
