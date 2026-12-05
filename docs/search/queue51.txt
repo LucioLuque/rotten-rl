@@ -1,0 +1,2 @@
+# Etapa G, 5/12 desde las 13:35 (docs/search/): confirmación de la receta de 7 con 6 jugadores (no entraba la noche del 4/12).
+g61 --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w60_jaxppo6p_formats_h256_24M_s0_20261127-033717 --players 6 --matches 256 --samples 512 --particles 512 --z 0.5 --temperature 4 --out ~/scratch/pimc/g61.md

@@ -1,0 +1,7 @@
+# Etapa G, 4/12 desde las 22:15 (docs/search/): confirmación de las recetas finales con 3 a 5 jugadores. Mismos repartos (--seed 2026).
+# 3 y 4: la receta de 2 (4096 repartos, z 0,5, sin suavizar ni partículas). 5: la de 7 (512 + 512 partículas, z 0,5, temperatura 4).
+# Mismas partidas que las confirmaciones del 1/12 (g30, g40, g50). g41b: 4 jugadores con la receta de 7, por estar en el medio.
+g31 --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703 --players 3 --matches 512 --samples 4096 --z 0.5 --out ~/scratch/pimc/g31.md
+g41 --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w40_jaxppo4p_formats_h256_24M_s0_20261126-214736 --players 4 --matches 256 --samples 4096 --z 0.5 --out ~/scratch/pimc/g41.md
+g51 --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w50_jaxppo5p_formats_h256_24M_s0_20261127-002340 --players 5 --matches 256 --samples 512 --particles 512 --z 0.5 --temperature 4 --out ~/scratch/pimc/g51.md
+g41b --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w40_jaxppo4p_formats_h256_24M_s0_20261126-214736 --players 4 --matches 256 --samples 512 --particles 512 --z 0.5 --temperature 4 --out ~/scratch/pimc/g41b.md
