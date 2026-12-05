@@ -97,6 +97,25 @@ class PimcAgent:
         self.seats = list(seats) if self.num_particles else []
         self._reset()
 
+    def set_seats(self, seats):
+        """The seats this agent plays from the next match on (scripts/play.py rotates the seats)."""
+        self.seats = list(seats) if self.num_particles else []
+        self._reset()
+
+    def warm_up(self, rng, decisions=3):
+        """Compiles everything on a throwaway match (the first decision otherwise takes long)."""
+        state = self.game.new_initial_state()
+        seats, self.seats = self.seats, list(range(self.n)) if self.num_particles else []
+        self._reset()
+        while decisions > 0 and not state.is_terminal():
+            if state.is_chance_node():
+                outcomes = [c for c, _ in state.chance_outcomes()]
+                state.apply_action(outcomes[rng.randint(len(outcomes))])
+                continue
+            state.apply_action(self(state, state.legal_actions()))
+            decisions -= 1
+        self.set_seats(seats)
+
     def _reset(self):
         self.orders = []          # orders of the rounds dealt so far
         self.moves = 0            # moves already applied to self.state

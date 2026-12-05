@@ -15,6 +15,7 @@ Run:
     python scripts/play.py --players 4                          # against the agent of 4 players
     python scripts/play.py --players 3 --format doble --no_repeat_bid    # a format and the rule
     python scripts/play.py --rival heuristic                    # practice against the heuristic
+    python scripts/play.py --players 4 --pimc                   # the agent + PIMC search (needs JAX)
     python scripts/play.py --profile lucio --spots 150          # chosen plays, one at a time
     python scripts/play.py --profile lucio                      # whole matches, saving decisions
     python scripts/play.py --profile lucio --rival lucio        # against the learned profile
@@ -105,6 +106,10 @@ class PodridaApp:
         self.rival_name, self.rival = make_agent(rival, self.pyspiel_game, "cpu", rng)
         if args.rival is None:
             self.rival_name = f"agente de {args.players}"
+        self.pimc = None
+        if args.pimc:
+            self.pimc = self.make_pimc(rival, args, rng)
+            self.rival_name += " + PIMC"
         self.helper = heuristic_opponent(rng)
         self.deal_seed = args.deal_seed
         self.saving = args.profile is not None
@@ -127,11 +132,28 @@ class PodridaApp:
             self.spots = SpotSession(self.pyspiel_game, picked, self.log)
         self.new_match()
 
+    def make_pimc(self, rival, args, rng):
+        """The rival network plus PIMC search (rotten_rl/search/agent.py), compiled before playing."""
+        try:
+            from rotten_rl.search.agent import PimcAgent, load_params
+        except (ModuleNotFoundError, RuntimeError) as exc:      # no JAX, or a CPU it cannot run on
+            raise SystemExit(f"--pimc necesita JAX: pip install jax ({exc})") from exc
+        try:
+            params = load_params(rival)
+        except Exception as exc:
+            raise SystemExit(f"--pimc necesita una red como rival, no {rival!r} ({exc})") from exc
+        self.renderer.splash("Preparando PIMC: la primera vez compila, puede tardar un minuto…")
+        agent = PimcAgent(params, self.pyspiel_game, samples=args.pimc_samples)
+        agent.warm_up(rng)
+        return agent
+
     def new_match(self) -> None:
         if self.spots is not None:
             return self.show_spot()
         n = self.pyspiel_game.num_players()
         self.seat = self.deal % n         # seats rotate
+        if self.pimc is not None:
+            self.pimc.set_seats([s for s in range(n) if s != self.seat])
         self.match = HumanMatch(self.pyspiel_game, self.rival, self.seat, self.deal_seed,
                                 self.deal, self.log)
         self.deal += 1
@@ -348,7 +370,7 @@ class PodridaApp:
         name = game.players[game.current_player_index].name
         tricks_before = len(game.completed_tricks)
         state = match.state
-        act = self.helper if match.human_turn else self.rival
+        act = self.helper if match.human_turn else (self.pimc or self.rival)
         action = act(state, state.legal_actions())
         match.apply(action)
         self.after_move(action, name, tricks_before)
@@ -410,10 +432,17 @@ def parse_args(argv=None):
     p.add_argument("--deal_seed", type=int, default=0, help="series of deals to use")
     p.add_argument("--spots", type=int, default=0,
                    help="instead of matches, this many chosen plays (needs --profile)")
+    p.add_argument("--pimc", action="store_true",
+                   help="the rivals search with PIMC on top of their network (docs/search/; needs JAX): "
+                        "4096 deals with 2 to 4 players, 512 + 512 particles with 5 to 7")
+    p.add_argument("--pimc_samples", type=int, default=None,
+                   help="deals per decision for --pimc (fewer is faster on a CPU)")
     p.add_argument("--render_mode", default="human", help=argparse.SUPPRESS)
     args = p.parse_args(argv)
     if args.spots and not args.profile:
         p.error("--spots needs --profile, to save the answers")
+    if args.pimc and args.spots:
+        p.error("--pimc plays whole matches, not --spots")
     return args
 
 
