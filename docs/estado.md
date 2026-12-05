@@ -29,7 +29,7 @@ por proceso; con 7, `--obs_bf16`. Corridas en `runs/lab/labo-s004-14/runs/`.
 | 2 | 4096 repartos, `z = 0,5`, sin suavizar, sin partículas | +9,26 | 59,8 % (50,0 %) |
 | 3 | 4096, `z = 0,5`, sin suavizar (`g31`, receta de 2) | +4,05 | 40,0 % (33,3 %) |
 | 4 | 4096, `z = 0,5`, sin suavizar (`g41`, receta de 2) | +2,87 | 27,0 % (25,0 %) |
-| 5 | 256, temperatura 4, `z = 1` (confirmación) | +0,84 | 20,3 % (20,0 %) |
+| 5 | 512 + 512 partículas, temperatura 4, `z = 0,5` (`g51`, receta de 7) | +1,60 | 23,0 % (20,0 %) |
 | 6 | 256, temperatura 4, `z = 1` (confirmación) | +0,64 | 17,8 % (16,7 %) |
 | 7 | 512 + 512 partículas, temperatura 4, `z = 1` | +1,05 | 17,8 % (14,3 %) |
 
