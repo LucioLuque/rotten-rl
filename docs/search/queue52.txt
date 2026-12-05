@@ -1,0 +1,6 @@
+# Etapa G, 5/12 desde las ~20:30 (docs/search/): cuánto se pierde con menos repartos en 3 y 4 jugadores (en CPU, 4096 tarda 3,6 y 4,8 s por jugada).
+# Receta de 2 (z 0,5, sin suavizar) con 2048 y 1024 repartos; mismas partidas y repartos que g31 (512) y g41 (256).
+g32 --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703 --players 3 --matches 512 --samples 2048 --z 0.5 --out ~/scratch/pimc/g32.md
+g42 --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w40_jaxppo4p_formats_h256_24M_s0_20261126-214736 --players 4 --matches 256 --samples 2048 --z 0.5 --out ~/scratch/pimc/g42.md
+g33 --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703 --players 3 --matches 512 --samples 1024 --z 0.5 --out ~/scratch/pimc/g33.md
+g43 --script scripts/search/analyze_decisions.py --mode play --formats --infer history --sampler constrained --run ~/scratch/runs/w40_jaxppo4p_formats_h256_24M_s0_20261126-214736 --players 4 --matches 256 --samples 1024 --z 0.5 --out ~/scratch/pimc/g43.md
