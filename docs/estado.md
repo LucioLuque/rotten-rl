@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 5/12/2026 13:50.
+Actualizado: 5/12/2026 14:50.
 
 ## Dónde estamos
 
@@ -46,11 +46,10 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 ## Qué corre
 
 - **Nada.** `queue50` terminó el 5/12 a las 06:10 (reporte: `docs/reportes/2026-12-04.md`). VPN apagada.
-- **`queue51`** (`g61`, 6 jugadores con la receta de 7, ~2 h 40 min) **no se pudo lanzar** el 5/12 a las
-  13:35: después del evento del aula (08:00 a 13:00), la conexión a `labs004b` autentica y se cierra (como
-  el 2/12: máquinas en Windows). Reintentos de un solo intento cada uno (`podrida-retry-51`, script
-  `runs/lab/retry_queue51.sh`, log `runs/lab/retry_queue51.log`): 5/12 17:35 y 21:35; 6/12 09:35, 13:35 y
-  17:35. Si entra, lanza con `relaunch_queue.sh queue51 queue51b` (vigilante y respaldo incluidos).
+- **`queue51b` en la -14 desde las 14:46 del 5/12** (`g61`, 6 jugadores con la receta de 7, ~2 h 40 min).
+  A las 13:35 la conexión autenticaba y se cerraba (máquinas en Windows tras el evento del aula; la -13
+  igual); a las 14:45 entró. Vigilante (`podrida-watch`, salida en
+  `runs/lab/labo-s004-14/logs/watch_queue51b.out`) y respaldo (`podrida-backup`); VPN prendida.
 
 ## Próximos pasos
 
