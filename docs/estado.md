@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 5/12/2026 14:50.
+Actualizado: 5/12/2026 19:00.
 
 ## Dónde estamos
 
@@ -30,7 +30,7 @@ por proceso; con 7, `--obs_bf16`. Corridas en `runs/lab/labo-s004-14/runs/`.
 | 3 | 4096, `z = 0,5`, sin suavizar (`g31`, receta de 2) | +4,05 | 40,0 % (33,3 %) |
 | 4 | 4096, `z = 0,5`, sin suavizar (`g41`, receta de 2; la de 7, `g41b`: +1,77) | +2,87 | 27,0 % (25,0 %) |
 | 5 | 512 + 512 partículas, temperatura 4, `z = 0,5` (`g51`, receta de 7) | +1,60 | 23,0 % (20,0 %) |
-| 6 | 256, temperatura 4, `z = 1` (confirmación) | +0,64 | 17,8 % (16,7 %) |
+| 6 | 512 + 512 partículas, temperatura 4, `z = 0,5` (`g61`, receta de 7) | +1,11 | 18,2 % (16,7 %) |
 | 7 | 512 + 512 partículas, temperatura 4, `z = 1` | +1,05 | 17,8 % (14,3 %) |
 
 Con 2 jugadores llegó a la meseta: con 8192 repartos (`g20x`, 3/12) da +9,78 ± 0,71 y 59,2 %, lo mismo que con 4096 dentro del ruido y al doble de tiempo; queda 4096. La receta de 7 (temperatura 4 + partículas) con 2 es mucho peor: +3,53 (`g20y`, 512 + 512) y +4,19 (`g20z`, 2048 + 2048, contra +9,26 con 4096 sin suavizar). Con 7, `g72b1` (`z = 0,5` + 512 + 512 partículas, temperatura 4, 256 partidas) da +1,20 ± 0,20 y 16,7 % (red sola 14,3 %): en puntos, a la par de `g72za` y `g72aa` (+1,16 y +1,05, con la mitad de error), pero no más; `g72b2` (1024 + 1024, 128 partidas) da +1,34 ± 0,31 y 16,5 %: sigue en la misma zona, el doble de cómputo no la mueve claramente. La receta de 2 con 7 (4096 repartos sin suavizar) da lo mismo: +1,17 ± 0,31 y 16,3 % (`g72c4k`, 128 partidas, 8 h 36 min; el adelanto de 32 partidas, +1,55, era ruido). **Con 7, todas las recetas quedan en +1,2 a +1,3**: es la meseta, y la más barata es `g72b1` (512 + 512, temperatura 4). Al jugar en vivo, hasta 5 s
@@ -45,17 +45,13 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Qué corre
 
-- **Nada.** `queue50` terminó el 5/12 a las 06:10 (reporte: `docs/reportes/2026-12-04.md`). VPN apagada.
-- **`queue51b` en la -14 desde las 14:46 del 5/12** (`g61`, 6 jugadores con la receta de 7, ~2 h 40 min).
-  A las 13:35 la conexión autenticaba y se cerraba (máquinas en Windows tras el evento del aula; la -13
-  igual); a las 14:45 entró. Vigilante (`podrida-watch`, salida en
-  `runs/lab/labo-s004-14/logs/watch_queue51b.out`) y respaldo (`podrida-backup`); VPN prendida.
+- **Nada.** `queue51b` (`g61`) terminó el 5/12 a las 18:44 (reporte: `docs/reportes/2026-12-04.md`). VPN apagada.
 
 ## Próximos pasos
 
-1. Recetas finales: 2 jugadores, 4096 repartos sin suavizar; 7, 512 + 512 partículas con temperatura 4.
-2. Con las recetas finales de 2 y 7, una confirmación por cada 3 a 6 (con partículas en 5 y 6).
-3. Elegir cuántos repartos usar en vivo (hasta 5 s por jugada) y llevar PIMC a `play.py`.
+1. **Recetas finales (confirmadas de 2 a 7):** de 2 a 4 jugadores, 4096 repartos, `z = 0,5`, sin suavizar;
+   de 5 a 7, 512 repartos + 512 partículas, `z = 0,5`, temperatura 4.
+2. Elegir cuántos repartos usar en vivo (hasta 5 s por jugada) y llevar PIMC a `play.py`.
 4. Después de G: etapa I (explicar las decisiones con las cuentas de PIMC), H (estilo de cada rival) y
    la idea de entrenar con la búsqueda (como AlphaZero). Ver `docs/plan.md`.
 
