@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 4/12/2026 22:15.
+Actualizado: 5/12/2026 06:20.
 
 ## Dónde estamos
 
@@ -28,7 +28,7 @@ por proceso; con 7, `--obs_bf16`. Corridas en `runs/lab/labo-s004-14/runs/`.
 |---|---|---|---|
 | 2 | 4096 repartos, `z = 0,5`, sin suavizar, sin partículas | +9,26 | 59,8 % (50,0 %) |
 | 3 | 4096, `z = 0,5`, sin suavizar (`g31`, receta de 2) | +4,05 | 40,0 % (33,3 %) |
-| 4 | 4096, `z = 0,5`, sin suavizar (`g41`, receta de 2) | +2,87 | 27,0 % (25,0 %) |
+| 4 | 4096, `z = 0,5`, sin suavizar (`g41`, receta de 2; la de 7, `g41b`: +1,77) | +2,87 | 27,0 % (25,0 %) |
 | 5 | 512 + 512 partículas, temperatura 4, `z = 0,5` (`g51`, receta de 7) | +1,60 | 23,0 % (20,0 %) |
 | 6 | 256, temperatura 4, `z = 1` (confirmación) | +0,64 | 17,8 % (16,7 %) |
 | 7 | 512 + 512 partículas, temperatura 4, `z = 1` | +1,05 | 17,8 % (14,3 %) |
@@ -45,12 +45,7 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Qué corre
 
-- **`queue50` en la -14 desde las 22:06 del 4/12** (`docs/search/queue50.txt`): confirmación de las
-  recetas finales. `g31` (3 jugadores) y `g41` (4) con la de 2 (4096 repartos, `z = 0,5`, sin suavizar);
-  `g51` (5) y `g41b` (4) con la de 7 (512 + 512 partículas, `z = 0,5`, temperatura 4). ~8 h estimadas,
-  pero **la GPU la comparte otro usuario** (`hsalomon`, entrenando): puede tardar más; si no entra antes
-  del corte de las 07:25, se saca lo último de la cola. Vigilante (`podrida-watch`, salida en
-  `runs/lab/labo-s004-14/logs/watch_queue50.out`) y respaldo (`podrida-backup`); VPN prendida.
+- **Nada.** `queue50` terminó el 5/12 a las 06:10 (reporte: `docs/reportes/2026-12-04.md`). VPN apagada.
 - **`queue51`** (`g61`, 6 jugadores con la receta de 7, ~2 h 40 min): la lanza el temporizador
   `podrida-launch-1335` el 5/12 a las 13:35, después del evento del aula (08:00 a 13:00).
 
