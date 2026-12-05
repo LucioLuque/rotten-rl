@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 5/12/2026 19:50.
+Actualizado: 5/12/2026 20:50.
 
 ## Dónde estamos
 
@@ -46,7 +46,10 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Qué corre
 
-- **Nada.** `queue51b` (`g61`) terminó el 5/12 a las 18:44 (reporte: `docs/reportes/2026-12-04.md`). VPN apagada.
+- **`queue52` en la -14 desde las 20:35 del 5/12** (`docs/search/queue52.txt`): 3 y 4 jugadores con la
+  receta de 2 y menos repartos (2048: `g32`, `g42`; 1024: `g33`, `g43`; 512: `g34`, `g44`), mismas partidas
+  que `g31` y `g41`; ~5 h. Antes, tiempos en CPU con 2048 y 1024 (`docs/search/README.md`). Vigilante
+  (`podrida-watch`, `runs/lab/labo-s004-14/logs/watch_queue52.out`) y respaldo; VPN prendida.
 
 ## Próximos pasos
 
