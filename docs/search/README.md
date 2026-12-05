@@ -376,3 +376,25 @@ cada uno. Con 3 a 6 jugadores, **una sola corrida de confirmación** por cantida
 extremo más parecido (o una intermedia); solo si una da mal o queda en el ruido se prueba ahí otra
 receta. Cuando 2 y 7 lleguen a su meseta, se decide qué receta final llevar a 3–6. Es la misma regla de
 la etapa C (4, 5 y 6 entrenados con la receta encontrada con 2, 3 y 7).
+
+## 5/12: tiempo por jugada con las recetas finales
+
+`scripts/search/time_recipes.sh gpu|cpu` (`--mode time`, una decisión por vez a lo largo de una partida,
+en la -14). CPU: 4 núcleos (`taskset -c 0-3`) sin GPU, como en una compu sin GPU. Promedio por jugada
+(el máximo da casi lo mismo; canto y carta tardan igual):
+
+| Jugadores | Receta | GPU (RTX 4090) | CPU, 4 núcleos | Actualizar partículas (CPU) |
+|---|---|---|---|---|
+| 2 | 4096 repartos | 15 ms | 2,4 s | — |
+| 3 | 4096 repartos | 23 ms | 3,6 s | — |
+| 4 | 4096 repartos | 31 ms | 4,8 s | — |
+| 5 | 512 + 512 partículas | 16 ms | 1,3 s | 0,1 s |
+| 6 | 512 + 512 partículas | 19 ms | 1,6 s | 0,1 s |
+| 7 | 512 + 512 partículas | 23 ms | 1,9 s | 0,1 s |
+
+- **En GPU sobra todo**: menos de 35 ms por jugada.
+- **En CPU todas entran en 5 s**, pero 4 jugadores queda justo (4,8 s): en una compu más lenta se pasa.
+  Si hace falta, 2048 repartos tardarían ~2,4 s (con 2 jugadores, 2048 dio +8,07 contra +9,26 con 4096).
+- El tiempo crece en proporción a los repartos y a los jugadores (2 → 4 jugadores: el doble).
+- Resultados en `runs/lab/labo-s004-14/pimc/time_{gpu,cpu}_<n>p.md`.
+
