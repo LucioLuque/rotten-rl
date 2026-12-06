@@ -20,7 +20,8 @@ class Explainer:
     def __init__(self, params, game, num_deals=None, seed=0, value_params=None):
         """`value_params`: the network's critic (critic.load_value), to show what it expects."""
         self.params, self.game, self.value_params = params, game, value_params
-        self.num_deals = num_deals or (1024 if has_gpu() else 512)
+        # 4096 deals make the reasons steadier (docs/explain/README.md); on a CPU, 1024 (~1 s).
+        self.num_deals = num_deals or (4096 if has_gpu() else 1024)
         self.temperature = recipe(game.num_players())[2]
         self.key = jax.random.PRNGKey(seed)
 

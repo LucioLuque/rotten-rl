@@ -27,12 +27,49 @@ Por qué cantar 2 y no cantar 4: rinde 2,9 más en promedio.
   Si Beto tiene un ♦ de 3 para arriba (74 %): +0,5; si no: +9,4.
 ```
 
-En la GPU, una explicación con 1024 repartos tarda menos de un segundo; sin GPU usa 512.
+En `play.py`, cada explicación usa 4096 repartos con GPU (menos de un segundo) y 1024 sin GPU (~1 s);
+los momentos críticos, 256 por decisión. Si la red tiene su crítico (`value.npz` en `data/agents/<n>p`,
+de `export_agents.py`; o el estado de entrenamiento de la corrida), también dice cuántos puntos espera.
+
+## ¿Son confiables? (6/12, `scripts/explain/check.py`)
+
+La red juega partidas enteras contra sí misma; en la mitad de sus decisiones con más de una opción, la
+explicación se calcula **dos veces con repartos distintos** y la partida real sigue. Resultados en
+`runs/lab/labo-s004-14/explain/check_*.md`.
+
+**Calibración** ("cumple X %" de la opción elegida, contra si cumplió en la ronda real), 1024 repartos:
+
+| dice | 2 jugadores | 3 | 5 | 7 |
+|---|---|---|---|---|
+| Brier (0 = perfecto; la tasa media daría) | 0,13 (0,21) | 0,16 (0,25) | 0,14 (0,22) | 0,10 (0,19) |
+
+Por tramos, lo que dice y lo que pasa coinciden (por ejemplo, con 3 jugadores: dice 41 %, cumple 41 %;
+dice 60 %, cumple 61 %; dice 80 %, cumple 84 %). **Los números de cada opción son confiables.**
+
+**Estabilidad** (las dos explicaciones de la misma decisión):
+
+- La mejor opción coincide el 97 a 100 % de las veces cuando la diferencia es clara (cuando no, el texto
+  dice "dentro del ruido").
+- **El motivo** (qué de las manos ocultas decidió) **no era estable**: con cartas sueltas y el máximo
+  entre ~800 candidatos, el primer motivo coincidía 12 a 45 %. Cambios: motivos más gruesos (un rival, o
+  alguno, tiene algún ♠ o uno de 10, J, Q, K o A para arriba; 6 umbrales por palo) y solo los que las dos
+  mitades de los repartos confirman por separado (3 errores estándar cada una, mismo signo). Con 3
+  jugadores:
+
+| | motivos sueltos, 1024 | gruesos + dos mitades, 1024 | gruesos + dos mitades, 4096 |
+|---|---|---|---|
+| tiene un motivo claro | 65 % | 34 % | 50 % |
+| mismo primer motivo | 25 % | 56 % | 65 % |
+| primer motivo del mismo palo | 60 % | 72 % | 83 % |
+
+  Por eso las explicaciones usan 4096 repartos con GPU. El motivo sigue siendo lo menos firme: el palo
+  casi siempre, el umbral exacto (J o Q para arriba) no tanto.
+- La red elige la mejor opción según la simulación el 68 a 76 % de las veces (canto: ~90 %; carta:
+  ~63 %): en las cartas, muchas opciones rinden casi lo mismo.
 
 ## Niveles (del plan)
 
-1. Lo que dice la red: hecho (probabilidad de cada opción). Falta el valor del crítico: los agentes
-   exportados guardan solo la política.
+1. Lo que dice la red: hecho (probabilidad de cada opción y el valor de su crítico, `critic.py`).
 2. Consecuencias simuladas con la red: hecho.
 3. Sondas sobre la red: más adelante.
 4. Qué datos de la entrada pesaron (SHAP, gradientes): más adelante.
@@ -47,6 +84,6 @@ En la GPU, una explicación con 1024 repartos tarda menos de un segundo; sin GPU
 ## Próximos pasos
 
 1. Probarlo jugando (`play.py --explain`, en una compu con AVX2 y pygame).
-2. Comprobar que las explicaciones son estables (otra semilla, mismo resultado) y fieles.
-3. Con `--pimc`, pasarle a la explicación las partículas de PIMC (hoy usa solo repartos nuevos).
-4. Niveles 3 y 4 (sondas, qué datos de la entrada pesaron) y el canto destilado en un árbol.
+2. Hecho el 6/12: estabilidad y calibración medidas; con `--pimc`, la explicación usa las partículas de
+   PIMC; el crítico de la red.
+3. Niveles 3 y 4 (sondas, qué datos de la entrada pesaron) y el canto destilado en un árbol.
