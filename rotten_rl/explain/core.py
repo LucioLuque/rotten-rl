@@ -24,6 +24,7 @@ import numpy as np
 
 from rotten_rl.jax_engine import game as jg
 from rotten_rl.search import pimc
+from rotten_rl.jax_engine.ppo import mlp
 from rotten_rl.search.policy import logits
 from rotten_rl.search.rollout import action_outcome
 
@@ -102,8 +103,19 @@ def feature_names(n):
 _numbers_jit = jax.jit(_numbers, static_argnums=(3,))
 
 
+def critic_value(value_params, state, player):
+    """The critic's estimate for `player` in `state`: its round points still to come over the others'
+    mean (critic.py)."""
+    size = value_params[0][0].shape[0]
+    obs = jg.observation(state, player, True, True, size > jg.obs_size(True, True))[:size]
+    return mlp(value_params, obs[None, :])[0, 0] * jg.ROUND_SCORE_NORM
+
+
+_critic_jit = jax.jit(critic_value)
+
+
 def explain(params, state, key, num_deals=1024, temperature=1.0, particles=None, choice=None,
-            top_cards=3):
+            top_cards=3, value_params=None):
     """The numbers behind the current player's decision in `state` (a JAX match), as plain Python:
       player, phase ("bid" or "card"), hand_size, bid (the player's bid, None while bidding),
       tricks (won so far), options: [{action, prob, value, points, made}] sorted by value (value =
@@ -111,7 +123,9 @@ def explain(params, state, key, num_deals=1024, temperature=1.0, particles=None,
       making the bid; prob = the network's probability), choice (the explained action: `choice`,
       or the network's when None), alt (the best other option), gain and se (choice minus alt and
       its standard error), deals and ess (deals simulated, effective number), and decisive:
-      [{rival, card, has, gain_has, gain_not}] the hidden cards that most changed the gain.
+      [{kind, rival, suit, rank, card, has, gain_has, gain_not}] what of the hidden hands most changed
+      the gain, and critic: with `value_params` (critic.py), the network's own estimate of its round
+      points over the others' mean (None without).
     The simulation plays the network in every seat after the option (also for the player)."""
     p = int(state.current)
     net = int(jnp.argmax(logits(params, state, state.current)))
@@ -137,7 +151,11 @@ def explain(params, state, key, num_deals=1024, temperature=1.0, particles=None,
                              has=float(r["has"][f]), gain_has=float(r["gain_has"][f]),
                              gain_not=float(r["gain_not"][f])))
     bid = int(state.bids[p])
-    return dict(player=p, phase="bid" if int(state.phase) == jg.BIDDING else "card",
+    critic = None
+    if value_params is not None:
+        vp = [(jnp.asarray(w), jnp.asarray(b)) for w, b in value_params]
+        critic = float(_critic_jit(vp, state, state.current))
+    return dict(critic=critic, player=p, phase="bid" if int(state.phase) == jg.BIDDING else "card",
                 hand_size=int(jg.hand_size(state)), bid=None if bid < 0 else bid,
                 tricks=int(state.tricks_won[p]), options=options, choice=choice, net=net,
                 alt=int(r["actions"][int(r["i_alt"])]), gain=float(r["gain"]), se=float(r["se"]),

@@ -51,7 +51,9 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 ## Pendiente de mí (Lucio)
 
 Pruebas que necesitan pantalla y una compu con AVX2 (el servidor no tiene; ver si la notebook tiene:
-`grep -o avx2 /proc/cpuinfo | head -1`), con JAX y pygame instalados:
+`grep -o avx2 /proc/cpuinfo | head -1`), con JAX y pygame instalados. Antes, copiar `data/agents/`
+desde el servidor (las redes no están en git: `checkpoints/` y `value.npz` se ignoran), por ejemplo
+`rsync -a luqo-server:Documents/PodridaRL/data/agents/ data/agents/`:
 
 - `python scripts/play.py --players 3 --pimc`: los rivales juegan con PIMC. Ver que compile (hasta un
   minuto al empezar) y que cada jugada de un rival tarde lo esperado (1 a 4 s sin GPU).

@@ -58,6 +58,8 @@ def describe(e, names=None, max_options=4, hide_cards=False):
         head = f"{who} canta ({cards})."
     else:
         head = f"{who} juega: cantó {e['bid']} y lleva {e['tricks']}."
+    if e.get("critic") is not None:
+        head += f" La red espera {_num(e['critic'], sign=True)} sobre los rivales en la ronda."
     lines = [head]
     hide = hide_cards and e["phase"] == "card"
     shown = [opts[e["choice"]]] if hide else e["options"][:max_options]

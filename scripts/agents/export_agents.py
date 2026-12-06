@@ -4,7 +4,8 @@ scripts/agents/export_agents.py  —  Copies the agent of each number of players
 Since 26/11 (docs/single_model/) there is one network per number of players: the specialists with
 match formats. This copies seed 0 of each, at its last policy, to data/agents/<n>p/ (config.json and
 checkpoints/policy_ep<N>.pt), which is what scripts/play.py loads by default for that number of
-players. Run it where the runs are (the server, runs/lab/...) and commit data/agents/.
+players, and the critic of its last training state (value.npz, for the explanations: rotten_rl/explain/
+critic.py). Run it where the runs are (the server, runs/lab/...) and commit data/agents/.
 
     python scripts/agents/export_agents.py --runs runs/lab/labo-s004-14/runs
 """
@@ -14,6 +15,10 @@ import glob
 import os
 import re
 import shutil
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+from rotten_rl.explain.critic import save_value, value_from_train_state  # noqa: E402
 
 # Since 30/11 the networks of 256 (docs/efficiency/): they tie with the ones of 512 (m20 ... m72) or
 # are slightly better, and cost ~4 times less per evaluation.
@@ -40,6 +45,9 @@ def main():
         os.makedirs(os.path.join(dest, "checkpoints"))
         shutil.copy(os.path.join(run, "config.json"), dest)
         shutil.copy(last, os.path.join(dest, "checkpoints"))
+        state = os.path.join(run, "state", "ckpt.pkl")
+        if os.path.isfile(state):
+            save_value(value_from_train_state(state), os.path.join(dest, "value.npz"))
         with open(os.path.join(dest, "SOURCE"), "w") as f:
             f.write(f"{os.path.basename(run)}/{os.path.basename(last)}\n")
         print(f"{n}p: {os.path.basename(run)} {os.path.basename(last)}")

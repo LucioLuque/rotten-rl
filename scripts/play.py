@@ -161,12 +161,19 @@ class PodridaApp:
             from rotten_rl.search.agent import load_params
         except (ModuleNotFoundError, RuntimeError) as exc:      # no JAX, or a CPU it cannot run on
             raise SystemExit(f"--explain necesita JAX: pip install jax ({exc})") from exc
+        from rotten_rl.explain.critic import load_value
+        source = rival
         try:
             params = load_params(rival)
         except Exception:
-            params = load_params(os.path.join(AGENTS_DIR, f"{args.players}p"))
+            source = os.path.join(AGENTS_DIR, f"{args.players}p")
+            params = load_params(source)
+        try:
+            value = load_value(source.split("@")[0])
+        except Exception:
+            value = None
         self.renderer.splash("Preparando las explicaciones: la primera vez compila…")
-        explainer = Explainer(params, self.pyspiel_game)
+        explainer = Explainer(params, self.pyspiel_game, value_params=value)
         explainer.warm_up(rng)
         return explainer
 

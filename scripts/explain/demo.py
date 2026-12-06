@@ -21,6 +21,7 @@ import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 from rotten_rl.explain.core import explain  # noqa: E402
+from rotten_rl.explain.critic import load_value  # noqa: E402
 from rotten_rl.explain.text import describe  # noqa: E402
 from rotten_rl.jax_engine import game as jg  # noqa: E402
 from rotten_rl.jax_engine.ppo import from_torch_state_dict  # noqa: E402
@@ -42,6 +43,7 @@ def main():
     a = p.parse_args()
     path, _, name = policy_file(os.path.expanduser(a.run))
     params = from_torch_state_dict(torch.load(path, map_location="cpu"))
+    value = load_value(a.run)
     n = a.players
     temperature = recipe(n)[2]
     key = jax.random.PRNGKey(a.seed)
@@ -61,7 +63,7 @@ def main():
         if len(legal) > 1:
             if i % every == 0:
                 key, k = jax.random.split(key)
-                e = explain(params, s, k, num_deals=a.deals, temperature=temperature)
+                e = explain(params, s, k, num_deals=a.deals, temperature=temperature, value_params=value)
                 out += [f"## Ronda {int(s.round_ptr) + 1}", "", "```", *describe(e, NAMES), "```", ""]
                 done += 1
             i += 1

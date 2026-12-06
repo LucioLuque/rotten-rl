@@ -17,8 +17,9 @@ from .core import explain
 
 
 class Explainer:
-    def __init__(self, params, game, num_deals=None, seed=0):
-        self.params, self.game = params, game
+    def __init__(self, params, game, num_deals=None, seed=0, value_params=None):
+        """`value_params`: the network's critic (critic.load_value), to show what it expects."""
+        self.params, self.game, self.value_params = params, game, value_params
         self.num_deals = num_deals or (1024 if has_gpu() else 512)
         self.temperature = recipe(game.num_players())[2]
         self.key = jax.random.PRNGKey(seed)
@@ -33,7 +34,8 @@ class Explainer:
         (search/agent.PimcAgent.last_particles), simulated too."""
         state = jax_match(self.game, history)
         return explain(self.params, state, self._key(), num_deals or self.num_deals,
-                       self.temperature, particles=particles, choice=choice)
+                       self.temperature, particles=particles, choice=choice,
+                       value_params=self.value_params)
 
     def warm_up(self, rng):
         """Compiles on a throwaway decision (the first explanation otherwise takes long)."""

@@ -56,3 +56,17 @@ def test_explaining_another_choice():
     other = [a for a in legal if a != explain(params, s, jax.random.PRNGKey(0), 16)["net"]][0]
     e = explain(params, s, jax.random.PRNGKey(0), num_deals=16, choice=other)
     assert e["choice"] == other and e["alt"] != other
+
+
+def test_critic_value():
+    from rotten_rl.jax_engine import ppo
+    from search_states import format_net
+    n = 3
+    s = midround_state(n, 2, 3, seed=5)
+    ts = ppo.init(jax.random.PRNGKey(0), ppo.Config(num_players=n, hidden=(32,), formats=True))
+    value = [(np.asarray(w), np.asarray(b)) for w, b in ts.value]
+    e = explain(format_net(n, 1), s, jax.random.PRNGKey(0), num_deals=8, value_params=value)
+    assert isinstance(e["critic"], float) and np.isfinite(e["critic"])
+    assert explain(format_net(n, 1), s, jax.random.PRNGKey(0), num_deals=8)["critic"] is None
+    assert "La red espera" in describe(e)[0]
+

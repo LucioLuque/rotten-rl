@@ -7,3 +7,4 @@ checkpoints/
 .ipynb_checkpoints/
 .pytest_cache/
 .venv/
+data/agents/*/value.npz
