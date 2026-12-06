@@ -115,6 +115,7 @@ def main():
         lambda rs: np.mean([r["best_same"] for r in rs if r["clear"]]) if any(r["clear"] for r in rs) else float("nan"), pct) + " |")
     out.append("| diferencia media en el valor de la elegida (puntos) | " + by_phase(lambda rs: np.mean([r["dvalue"] for r in rs]), num) + " |")
     out.append("| diferencia media en la prob. de cumplir | " + by_phase(lambda rs: np.mean([r["dmade"] for r in rs]), pct) + " |")
+    out.append("| tiene un motivo claro | " + by_phase(lambda rs: np.mean([r["has_feat"] for r in rs]), pct) + " |")
     out.append("| mismo primer motivo (cuando hay) | " + by_phase(
         lambda rs: np.mean([r["feat_same"] for r in rs if r["has_feat"]]) if any(r["has_feat"] for r in rs) else float("nan"), pct) + " |")
     out.append("| la red elige la mejor según la simulación | " + by_phase(lambda rs: np.mean([r["net_is_best"] for r in rs]), pct) + " |")
