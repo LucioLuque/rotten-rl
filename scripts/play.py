@@ -184,8 +184,8 @@ class PodridaApp:
             e = self.explainer.explain(match.state.history())
             self.panel = ["Qué haría la red en tu lugar:"] + describe(e, self.names())
         elif self.last_bot is not None:
-            history, action = self.last_bot
-            e = self.explainer.explain(history, choice=action)
+            history, action, parts = self.last_bot
+            e = self.explainer.explain(history, choice=action, particles=parts)
             same_round = not match.round_over
             self.panel = ["Por qué jugó eso:"] + describe(e, self.names(), hide_cards=same_round)
         else:
@@ -441,7 +441,8 @@ class PodridaApp:
         act = self.helper if match.human_turn else (self.pimc or self.rival)
         action = act(state, state.legal_actions())
         if not match.human_turn:
-            self.last_bot = (list(state.history()), action)
+            parts = getattr(self.pimc, "last_particles", None) if act is self.pimc else None
+            self.last_bot = (list(state.history()), action, parts)
         match.apply(action)
         self.after_move(action, name, tricks_before)
 

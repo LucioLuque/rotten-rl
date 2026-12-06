@@ -185,6 +185,7 @@ class PimcAgent:
     def __call__(self, pstate, legal):
         if len(legal) == 1:
             self._sync(pstate)
+            self.last_particles = None
             return int(legal[0])
         self._sync(pstate)
         seat = int(self.state.current)
@@ -196,4 +197,5 @@ class PimcAgent:
             parts = self.filters[seat]
         action = int(self._decide(self.state, self._next_key(), parts))
         assert action in legal, (action, legal)
+        self.last_particles = parts            # what this decision simulated (explain/live.py uses it)
         return action

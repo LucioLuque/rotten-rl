@@ -27,12 +27,13 @@ class Explainer:
         self.key, k = jax.random.split(self.key)
         return k
 
-    def explain(self, history, choice=None, num_deals=None):
+    def explain(self, history, choice=None, num_deals=None, particles=None):
         """The explanation of the decision after `history` (a pyspiel history), of `choice` (by
-        default, the network's)."""
+        default, the network's). `particles`: those PIMC simulated for that decision
+        (search/agent.PimcAgent.last_particles), simulated too."""
         state = jax_match(self.game, history)
         return explain(self.params, state, self._key(), num_deals or self.num_deals,
-                       self.temperature, choice=choice)
+                       self.temperature, particles=particles, choice=choice)
 
     def warm_up(self, rng):
         """Compiles on a throwaway decision (the first explanation otherwise takes long)."""

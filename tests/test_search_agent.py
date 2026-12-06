@@ -64,3 +64,33 @@ def test_recipe():
     assert recipe(5) == (512, 512, 4.0) and recipe(7)[1] == 512
     assert recipe(3, gpu=False)[0] == 4096 and recipe(4, gpu=False) == (1024, 0, 1.0)
     assert recipe(7, gpu=False) == recipe(7)
+
+
+def test_explaining_a_pimc_decision_with_its_particles():
+    from rotten_rl.explain.live import Explainer
+    n = 5
+    game = pyspiel.load_game("podrida", {"players": n, "format": "2,3"})
+    params = format_net(n, 1)
+    agent = PimcAgent(params, game, samples=8, num_particles=8, temperature=2.0, seats=[1, 2, 3, 4])
+    ex = Explainer(params, game, num_deals=8)
+    rng = random.Random(3)
+    state = game.new_initial_state()
+    explained = 0
+    while not state.is_terminal() and explained < 4:
+        if state.is_chance_node():
+            state.apply_action(rng.choice([c for c, _ in state.chance_outcomes()]))
+            continue
+        legal = state.legal_actions()
+        if state.current_player() != 0:
+            history = list(state.history())
+            action = agent(state, legal)
+            if len(legal) > 1:
+                assert agent.last_particles is not None
+                e = ex.explain(history, choice=action, particles=agent.last_particles)
+                assert e["choice"] == action and e["deals"] == 8 + 8
+                explained += 1
+        else:
+            action = rng.choice(legal)
+        state.apply_action(action)
+    assert explained > 0
+
