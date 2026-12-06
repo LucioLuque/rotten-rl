@@ -413,3 +413,24 @@ compu con AVX2, o en el lab. Tests: `tests/test_search_agent.py` (la partida que
 pyspiel jugada por jugada, con formatos y partículas; 5, pasan en la -14). Probado en la -14 con las redes
 reales (CPU, 4 núcleos): partidas enteras de 2 y 5 jugadores, compilación de 5 a 10 s.
 
+## 5–6/12: menos repartos con 3 y 4 jugadores (`queue52`)
+
+Receta de 2 (`z = 0,5`, sin suavizar), mismas partidas y repartos que `g31` y `g41`; tiempo en CPU de 4
+núcleos del i7-14700K del lab (512, estimado en proporción):
+
+| Repartos | 3 jugadores | win rate (33,3 %) | CPU | 4 jugadores | win rate (25,0 %) | CPU |
+|---|---|---|---|---|---|---|
+| 4096 | +4,05 ± 0,39 | 40,0 % | 3,6 s | +2,87 ± 0,39 | 27,0 % | 4,8 s |
+| 2048 | +3,24 ± 0,37 | 37,6 % | 1,7 s | +2,09 ± 0,36 | 27,2 % | 2,2 s |
+| 1024 | +3,33 ± 0,35 | 36,8 % | 0,8 s | +2,10 ± 0,36 | 27,2 % | 1,0 s |
+| 512 | +2,35 ± 0,35 | 37,4 % | ~0,4 s | +1,04 ± 0,35 | 24,8 % | ~0,5 s |
+
+- **2048 y 1024 dan lo mismo**; solo 4096 se despega en puntos (+0,8). En CPU, 1024 conserva ~75 % de la
+  ventaja en 1 s por jugada.
+- **Con 512, 4 jugadores pierde la ventaja en win rate** (24,8 %); la receta vieja con 512 y temperatura 2
+  (`g40`) daba +1,57 y 26,7 %: con pocos repartos, suavizar compensa (como con 7). Con 3 jugadores, 512
+  todavía da +2,35 y 37,4 %.
+- **Qué usar en vivo:** con GPU, la receta final; en CPU como la del lab, 4096 con 2 y 3 jugadores y 1024
+  con 4 (4096 tarda 4,8 s); en una compu más lenta (Raspberry Pi 5, sin medir: estimo 4 a 6 veces más
+  lenta), 1024 con 2 y 3 y 512 con temperatura 2 con 4.
+
