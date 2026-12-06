@@ -62,3 +62,5 @@ def test_split_history_gives_the_deals_and_moves():
 def test_recipe():
     assert recipe(2) == (4096, 0, 1.0) and recipe(4)[0] == 4096
     assert recipe(5) == (512, 512, 4.0) and recipe(7)[1] == 512
+    assert recipe(3, gpu=False)[0] == 4096 and recipe(4, gpu=False) == (1024, 0, 1.0)
+    assert recipe(7, gpu=False) == recipe(7)

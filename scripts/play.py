@@ -434,9 +434,11 @@ def parse_args(argv=None):
                    help="instead of matches, this many chosen plays (needs --profile)")
     p.add_argument("--pimc", action="store_true",
                    help="the rivals search with PIMC on top of their network (docs/search/; needs JAX): "
-                        "4096 deals with 2 to 4 players, 512 + 512 particles with 5 to 7")
+                        "4096 deals with 2 to 4 players (1024 with 4 without a GPU), 512 + 512 "
+                        "particles with 5 to 7")
     p.add_argument("--pimc_samples", type=int, default=None,
-                   help="deals per decision for --pimc (fewer is faster on a CPU)")
+                   help="deals per decision for --pimc (fewer is faster on a CPU; on a slow one, "
+                        "e.g. a Raspberry Pi, try 1024 with 2 or 3 players)")
     p.add_argument("--render_mode", default="human", help=argparse.SUPPRESS)
     args = p.parse_args(argv)
     if args.spots and not args.profile:

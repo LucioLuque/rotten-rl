@@ -434,3 +434,10 @@ núcleos del i7-14700K del lab (512, estimado en proporción):
   con 4 (4096 tarda 4,8 s); en una compu más lenta (Raspberry Pi 5, sin medir: estimo 4 a 6 veces más
   lenta), 1024 con 2 y 3 y 512 con temperatura 2 con 4.
 
+## Etapa G terminada (6/12)
+
+Recetas finales en `rotten_rl/search/agent.py` (`recipe`): con 2 a 4 jugadores, 4096 repartos sin
+suavizar; con 5 a 7, 512 + 512 partículas con temperatura 4; `z = 0,5`. Sin GPU, 4 jugadores usa 1024
+(`play.py --pimc` lo elige solo; `--pimc_samples` para otra cantidad). Resumen en `docs/plan.md`
+("Avance por etapa", G).
+

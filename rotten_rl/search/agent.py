@@ -9,9 +9,10 @@ rounds not dealt yet get any order: PIMC only simulates the current round.
 With particles (`num_particles` > 0), each seat that PIMC plays follows the round with its own
 particle filter (particles.py), updated with every move.
 
-Recipes (docs/search/README.md, 5/12/2026): with 2 to 4 players, 4096 fresh deals, no smoothing; with
-5 to 7, 512 deals + 512 particles and temperature 4. Always z = 0.5, weights from all that was played
-this round, deals that respect it ("constrained").
+Recipes (docs/search/README.md, 5-6/12/2026): with 2 to 4 players, 4096 fresh deals, no smoothing;
+with 5 to 7, 512 deals + 512 particles and temperature 4. Always z = 0.5, weights from all that was
+played this round, deals that respect it ("constrained"). Without a GPU, 4 players use 1024 deals
+(1 s per move on 4 cores of the lab's i7 instead of 4.8 s, and the same as 2048 in quality).
 """
 
 from __future__ import annotations
@@ -28,10 +29,15 @@ from . import particles as pf
 from . import pimc
 
 
-def recipe(num_players):
-    """(samples, particles, temperature) of the final recipe for this number of players."""
+def has_gpu():
+    return any(d.platform == "gpu" for d in jax.devices())
+
+
+def recipe(num_players, gpu=True):
+    """(samples, particles, temperature) of the final recipe for this number of players; without a
+    GPU, 4 players use 1024 deals so a move stays near 1 s."""
     if num_players <= 4:
-        return 4096, 0, 1.0
+        return (4096 if gpu or num_players < 4 else 1024), 0, 1.0
     return 512, 512, 4.0
 
 
@@ -73,7 +79,7 @@ class PimcAgent:
         (a seat not listed gets its filter at its first decision, with the moves before it only
         reflected through the deals' weights)."""
         n = game.num_players()
-        s, p, t = recipe(n)
+        s, p, t = recipe(n, has_gpu())
         self.samples = s if samples is None else samples
         self.num_particles = p if num_particles is None else num_particles
         self.temperature = t if temperature is None else temperature

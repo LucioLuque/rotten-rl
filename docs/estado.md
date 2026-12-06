@@ -4,15 +4,15 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 6/12/2026 01:40.
+Actualizado: 6/12/2026 02:00.
 
 ## Dónde estamos
 
-- **Etapa G del plan: búsqueda al jugar (PIMC)**, desde el 30/11 (`docs/search/README.md`). Las etapas A
-  a F están terminadas (`docs/plan.md`, "Avance por etapa"). Después vienen H (estilo de cada rival) e
-  I (explicabilidad), más ideas anotadas en el plan.
-- **Forma de trabajo de G:** las variantes de PIMC se prueban solo con 2 y 7 jugadores hasta su meseta;
-  con 3 a 6, una corrida de confirmación cada uno.
+- **Etapa I del plan: explicabilidad**, desde el 6/12. La G (búsqueda al jugar, PIMC) terminó el 6/12
+  (`docs/search/README.md`); las etapas A a G, en `docs/plan.md` ("Avance por etapa"). La I va antes que
+  la H (decidido el 6/12).
+- **Diseño de la I** (`docs/plan.md`): sirve sin PIMC (explica la red sola) y usa PIMC si está; si lo
+  complementa o lo reemplaza, se decide al verlo andando.
 
 ## Lo mejor que hay
 
@@ -50,11 +50,13 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Próximos pasos
 
-1. **Recetas finales (confirmadas de 2 a 7):** de 2 a 4 jugadores, 4096 repartos, `z = 0,5`, sin suavizar;
-   de 5 a 7, 512 repartos + 512 partículas, `z = 0,5`, temperatura 4.
-2. Elegir cuántos repartos usar en vivo (hasta 5 s por jugada) y llevar PIMC a `play.py`.
-4. Después de G: etapa I (explicar las decisiones con las cuentas de PIMC), H (estilo de cada rival) y
-   la idea de entrenar con la búsqueda (como AlphaZero). Ver `docs/plan.md`.
+1. **Etapa I**, primer paso: la interfaz única de explicación (por opción: valor, probabilidad de cumplir,
+   repartos decisivos) con los niveles 1 (lo que dice la red) y 2 (consecuencias simuladas con la red),
+   y usarla con PIMC si está; mostrarlo en `play.py`.
+2. Probar `play.py --pimc` jugando, en una compu con AVX2 y pygame (el servidor no tiene AVX2).
+3. Juntar mis partidas con `play.py --profile` (para la etapa H).
+4. Después: H (estilo de cada rival) y la idea de entrenar con la búsqueda (como AlphaZe**). Ver
+   `docs/plan.md`.
 
 ## Cómo retomar
 

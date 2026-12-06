@@ -22,7 +22,7 @@ Duraciones estimadas, según las noches de lab que haya.
 | **F. Eficiencia** | Red más chica (256): cuánta velocidad gana sin perder calidad | Cuando lo principal esté resuelto | días |
 | **G. Búsqueda al jugar** | PIMC como jugador, sobre el modelo final. Si PIMC necesita más velocidad y lo que cuesta es evaluar la red, probar la red de 128 (`w20` y `w72` primero; `docs/efficiency/`) | Se apoya en la mejor red | abierto |
 | **H. Más adelante** | Identificar el estilo de cada rival; jugar contra personas | Necesita todo lo anterior | — |
-| **I. Explicabilidad** | Explicar por qué canta y juega lo que juega. Primero con las cuentas de PIMC (valor y probabilidad de cumplir de cada opción, qué manos de los rivales decidieron), en `play.py`; después sondas sobre la red (qué conceptos tiene adentro, como con AlphaZero); un modelo de lenguaje solo para redactar a partir de esos números, nunca para inventar la razón. Bibliografía en `docs/bibliografia.md`, sección 3b | Se apoya en PIMC (G) | abierto |
+| **I. Explicabilidad** | Explicar por qué canta y juega lo que juega **el jugador que decide**. Tiene que **servir sin PIMC** (si después cambia la red o se deja de usar PIMC, hay algo) y **usar PIMC si está**; si PIMC complementa a lo de la red o lo reemplaza, se decide al verlo andando. Una interfaz única: por cada decisión, por opción, valor esperado, probabilidad de cumplir el canto y qué repartos de los rivales la decidieron (cualquier búsqueda futura la implementa). Niveles, de más a menos fiel: (1) lo que dice la red (probabilidad de cada opción, valor del crítico); (2) consecuencias simuladas con la misma red (repartos posibles y el resto de la ronda por opción; con PIMC son sus propias cuentas, sin PIMC se calculan al pedirlas); (3) sondas sobre la red (al final: se rehacen con cada red); (4) qué datos de la entrada pesaron (SHAP, gradientes; lo menos confiable). Extras: momentos críticos de una partida (donde PIMC y la red no coinciden con diferencia grande) y el canto destilado en un árbol chico (reglas legibles). Un modelo de lenguaje solo redacta a partir de esos números, nunca inventa la razón. En `play.py`. Bibliografía en `docs/bibliografia.md`, secciones 3b | Se apoya en la red y, si está, en PIMC (G) | abierto |
 
 **Ideas anotadas el 1/12 (después de G, sin orden fijo todavía; `docs/search/README.md`):**
 
@@ -109,6 +109,16 @@ Resultado (27/11): `w30` … `w60` también empatan con `m30` … `m60`; **la re
 jugadores** y entrena ~1,7 veces más rápido.
 **G. Búsqueda al jugar**: empieza el 30/11 (`docs/search/README.md`), sobre los agentes de 256. Antes,
 la observación con datos derivados y orden de la ronda no aportó (`docs/observation/`).
+- **Terminada el 6/12.** PIMC le gana a la red sola en todas las cantidades de jugadores. Recetas finales,
+  confirmadas de 2 a 7: con 2 a 4 jugadores, 4096 repartos sin suavizar (`z = 0,5`); con 5 a 7, 512
+  repartos + 512 partículas con temperatura 4. Contra la red sola: +9,3 (2 jugadores), +4,1 (3), +2,9
+  (4), +1,6 (5), +1,1 (6) y +1,2 (7) puntos por partida. Con 2 y 7, meseta (más cómputo no mejora).
+- Jugando: `play.py --pimc` (`rotten_rl/search/agent.py`). Por jugada, en GPU menos de 35 ms; en 4
+  núcleos de CPU, 1 a 3,6 s. Sin GPU, 4 jugadores usan 1024 repartos (1 s; 4096 tarda 4,8 s). Para una
+  compu más lenta, `--pimc_samples`.
+- Pendiente (no bloquea la I): probarlo jugando, en una compu con AVX2 y pygame.
+- Siguiente: la etapa I. Decidido el 6/12: la I va antes que la H (la H necesita partidas de personas y
+  redes con estilos; mientras tanto, juntar mis partidas con `play.py --profile`).
 
 ## Plan desde el 9/11/2026: de ganar rondas a ganar partidas
 
