@@ -7,9 +7,10 @@ For the player to move, one row per legal option (each bid or card), with:
     respect what is known, weighted by how likely they make what the others did this round (as PIMC),
     and the rest of the round played by the network after the option. From the round's points: the
     mean points over the others' mean, the player's mean points and the chance of making the bid;
-  - which hidden cards decided between the chosen option and the best other one: the mean gain of the
-    chosen option with and without each feature of the hidden hands (a rival holds a card; a rival,
-    or some rival, holds a card of a suit from a rank up), the best few, at most one per suit.
+  - what of the hidden hands decided between the chosen option and the best other one: the mean gain
+    of the chosen option with and without each feature (a rival, or some rival, holds a card of a
+    suit, or one from 10, J, Q, K or A up), only those both halves of the deals agree on (a clear
+    effect in each), the best few, at most one per suit.
 
 It works with the network alone. When PIMC played (rotten_rl/search/agent.py), the same numbers are
 its own accounts (same deals and weights) and its particles can be passed in. Everything comes back as
@@ -65,11 +66,28 @@ def _numbers(params, state, key, num_deals, temperature, particles, choice):
 
     # Which hidden cards decided: the mean gain with and without each feature of the hidden hands
     # (FEATURES: a rival holds a card; a rival, or some rival, holds a card of a suit from a rank up).
-    # Only features whose effect is clear count: the difference of the two conditional means over its
-    # standard error (each mean's weighted variance over its effective number of deals) must reach
-    # MIN_Z; among those, the largest effect x sqrt(share) leads (what moves the most decisions).
+    # What of the hidden hands decided (FEATURES): the mean gain with and without each feature. A
+    # feature counts only if both halves of the deals agree on it (each half on its own: clear effect
+    # of MIN_Z standard errors, same sign); it is ranked by the weaker half's effect x sqrt(share).
     x = _features(hands, p)                                                   # [S, F]
-    w1, w0 = w[:, None] * x, w[:, None] * (1.0 - x)                           # [S, F]
+    has, gain_has, gain_not, z = _effects(w, d, x)
+    half = (jnp.arange(hands.shape[0]) % 2 == 0).astype(jnp.float32)
+    stats = [_effects(wh / jnp.maximum(wh.sum(), 1e-9), d, x) for wh in (w * half, w * (1.0 - half))]
+    effect = [g1 - g0 for _, g1, g0, _ in stats]
+    agree = ((stats[0][3] >= MIN_Z) & (stats[1][3] >= MIN_Z) & (effect[0] * effect[1] > 0)
+             & (has > 0.02) & (has < 0.98))
+    weak = jnp.minimum(jnp.abs(effect[0]), jnp.abs(effect[1]))
+    score = jnp.where(agree, weak * jnp.sqrt(has * (1.0 - has)), -1.0)
+    return dict(actions=actions, valid=valid, value=value, points=w @ own,
+                made=w @ made.astype(jnp.float32), prob=probs, i_choice=i_choice, i_alt=i_alt,
+                gain=gain, se=se, ess=ess, has=has, gain_has=gain_has, gain_not=gain_not,
+                score=score)
+
+
+def _effects(w, d, x):
+    """For weights w [S] (summing to 1), gains d [S] and features x [S, F]: P(feature), the mean gain
+    with it and without it, and how many standard errors apart those two means are."""
+    w1, w0 = w[:, None] * x, w[:, None] * (1.0 - x)
     has = w1.sum(axis=0)
     gain_has = d @ w1 / jnp.maximum(has, 1e-9)
     gain_not = d @ w0 / jnp.maximum(1.0 - has, 1e-9)
@@ -81,50 +99,33 @@ def _numbers(params, state, key, num_deals, temperature, particles, choice):
 
     z = jnp.abs(gain_has - gain_not) / jnp.sqrt(var_of_mean(w1, gain_has, has)
                                                 + var_of_mean(w0, gain_not, 1.0 - has) + 1e-12)
-    useful = (has > 0.02) & (has < 0.98) & (z >= MIN_Z)
-    score = jnp.where(useful, jnp.abs(gain_has - gain_not) * jnp.sqrt(has * (1.0 - has)), -1.0)
-    return dict(actions=actions, valid=valid, value=value, points=w @ own,
-                made=w @ made.astype(jnp.float32), prob=probs, i_choice=i_choice, i_alt=i_alt,
-                gain=gain, se=se, ess=ess, has=has, gain_has=gain_has, gain_not=gain_not,
-                score=score)
+    return has, gain_has, gain_not, z
+
+
+THRESHOLDS = (0, 8, 9, 10, 11, 12)      # ranks: any card of the suit, or from 10, J, Q, K, A up
 
 
 def _features(hands, player):
-    """float[S, F] the features of the hidden hands, in the order of feature_names: for each rival j
-    and card c, "j holds c" (n x 52); for each rival j, suit s and rank r, "j holds a card of s of
-    rank r or higher" (n x 52); for each suit and rank, the same for "some rival" (52). The player's
-    own row is all zero (its hand is no feature)."""
+    """float[S, F] the features of the hidden hands, in the order of feature_names: for each rival j,
+    suit s and threshold r of THRESHOLDS, "j holds a card of s of rank r or higher" (n x 4 x 6); and
+    the same for "some rival" (4 x 6). The player's own row is all zero (its hand is no feature)."""
     n = hands.shape[1]
     h = hands & (jnp.arange(n) != player)[None, :, None]                      # [S, n, 52]
     by_suit = h.reshape(h.shape[0], n, 4, 13)
     from_rank = jnp.flip(jnp.cumsum(jnp.flip(by_suit, -1), -1), -1) > 0       # holds rank >= r
-    some = from_rank.any(axis=1)                                               # [S, 4, 13]
+    from_rank = from_rank[..., jnp.array(THRESHOLDS)]                          # [S, n, 4, 6]
+    some = from_rank.any(axis=1)                                               # [S, 4, 6]
     s = h.shape[0]
-    return jnp.concatenate([h.reshape(s, -1), from_rank.reshape(s, -1),
-                            some.reshape(s, -1)], axis=1).astype(jnp.float32)
+    return jnp.concatenate([from_rank.reshape(s, -1), some.reshape(s, -1)],
+                           axis=1).astype(jnp.float32)
 
 
 def feature_names(n):
-    """[(kind, rival, suit, rank)] of _features: kind "card" (rival holds that card), "from" (rival
-    holds a card of that suit from that rank up) or "some" (some rival does; rival -1)."""
-    out = [("card", j, c // 13, c % 13) for j in range(n) for c in range(52)]
-    out += [("from", j, c // 13, c % 13) for j in range(n) for c in range(52)]
-    out += [("some", -1, c // 13, c % 13) for c in range(52)]
+    """[(kind, rival, suit, rank)] of _features: kind "from" (the rival holds a card of that suit from
+    that rank up; rank 0 = any) or "some" (some rival does; rival -1)."""
+    out = [("from", j, s, r) for j in range(n) for s in range(4) for r in THRESHOLDS]
+    out += [("some", -1, s, r) for s in range(4) for r in THRESHOLDS]
     return out
-
-
-_numbers_jit = jax.jit(_numbers, static_argnums=(3,))
-
-
-def critic_value(value_params, state, player):
-    """The critic's estimate for `player` in `state`: its round points still to come over the others'
-    mean (critic.py)."""
-    size = value_params[0][0].shape[0]
-    obs = jg.observation(state, player, True, True, size > jg.obs_size(True, True))[:size]
-    return mlp(value_params, obs[None, :])[0, 0] * jg.ROUND_SCORE_NORM
-
-
-_critic_jit = jax.jit(critic_value)
 
 
 def explain(params, state, key, num_deals=1024, temperature=1.0, particles=None, choice=None,
