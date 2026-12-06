@@ -83,7 +83,7 @@ def describe(e, names=None, max_options=4, hide_cards=False):
         lines.append(f"Por qué {c} y no {a}: rinde {_num(gain)} más en promedio.")
     else:
         lines.append(f"Simulando, {a} rendía {_num(-gain)} más que {c}.")
-    for d in e["decisive"] if abs(gain) >= SAME else []:
+    for d in e["decisive"] if abs(gain) >= max(SAME, NOISE_SE * se) else []:
         if abs(d["gain_has"] - d["gain_not"]) < MIN_EFFECT:
             continue
         lines.append(f"  Si {feature_label(d, names)} ({_pct(d['has'])}): "

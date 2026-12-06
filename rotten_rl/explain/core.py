@@ -9,8 +9,7 @@ For the player to move, one row per legal option (each bid or card), with:
     mean points over the others' mean, the player's mean points and the chance of making the bid;
   - which hidden cards decided between the chosen option and the best other one: the mean gain of the
     chosen option with and without each feature of the hidden hands (a rival holds a card; a rival,
-    or some rival, holds a card of a suit from a rank up), the best few, at most one per rival and
-    suit.
+    or some rival, holds a card of a suit from a rank up), the best few, at most one per suit.
 
 It works with the network alone. When PIMC played (rotten_rl/search/agent.py), the same numbers are
 its own accounts (same deals and weights) and its particles can be passed in. Everything comes back as
@@ -123,17 +122,17 @@ def explain(params, state, key, num_deals=1024, temperature=1.0, particles=None,
                     points=float(r["points"][i]), made=float(r["made"][i]))
                for i, a in enumerate(r["actions"]) if r["valid"][i]]
     options.sort(key=lambda o: -o["value"])
-    # The best features, at most one per (who, suit): a card, "from a rank up" and "some rival" on the
-    # same suit tell nearly the same story.
+    # The best features, at most one per suit: a card, "from a rank up" and "some rival" on the same
+    # suit tell nearly the same story.
     names = feature_names(int(state.hands.shape[0]))
     decisive, seen = [], set()
     for f in np.argsort(-r["score"]):
         if r["score"][f] <= 0 or len(decisive) == top_cards:
             break
         kind, j, suit, rank = names[f]
-        if (j, suit) in seen:
+        if suit in seen:
             continue
-        seen.add((j, suit))
+        seen.add(suit)
         decisive.append(dict(kind=kind, rival=j, suit=suit, rank=rank, card=suit * 13 + rank,
                              has=float(r["has"][f]), gain_has=float(r["gain_has"][f]),
                              gain_not=float(r["gain_not"][f])))

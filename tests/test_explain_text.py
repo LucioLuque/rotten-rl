@@ -33,6 +33,7 @@ def test_noise_and_other_choice():
     e = _explanation(gain=0.1, se=0.2, choice=53, net=54, alt=54)
     text = "\n".join(describe(e, names=["Vos", "Ana", "Beto"]))
     assert "rinden casi lo mismo" in text and "La red sola elegía cantar 2." in text
+    assert "Si Beto" not in text                      # no decisive cards for a difference in the noise
     e = _explanation(gain=-0.9, se=0.1, choice=53, alt=54)
     assert "Simulando, cantar 2 rendía 0,9 más que cantar 1." in "\n".join(describe(e))
 

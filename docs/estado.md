@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 6/12/2026 03:00.
+Actualizado: 6/12/2026 04:00.
 
 ## Dónde estamos
 
@@ -50,10 +50,10 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Próximos pasos
 
-1. **Etapa I** (`docs/explain/README.md`). Hecho el 6/12: el cálculo (`rotten_rl/explain/core.py`: por
-   opción, probabilidad de la red, puntos simulados, probabilidad de cumplir y cartas decisivas) y el
-   texto (`text.py`), probados con las redes reales (`scripts/explain/demo.py`). Sigue: agrupar las
-   cartas decisivas ("una más alta que la mía"), mostrarlo en `play.py` y los momentos críticos.
+1. **Etapa I** (`docs/explain/README.md`). Hecho el 6/12: el cálculo (`rotten_rl/explain/core.py`), el
+   texto (`text.py`), los momentos críticos (`live.py`) y `play.py --explain` (E: por qué jugó eso o qué
+   haría la red; M: momentos críticos). Probado con las redes reales en el lab y el panel sin pantalla.
+   Sigue: probarlo jugando y medir que las explicaciones sean estables.
 2. Probar `play.py --pimc` (y las explicaciones) jugando, en una compu con AVX2 y pygame (el servidor
    no tiene AVX2): ver si la notebook tiene AVX2.
 3. Juntar mis partidas con `play.py --profile` (para la etapa H).
