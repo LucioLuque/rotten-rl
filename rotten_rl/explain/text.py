@@ -11,6 +11,8 @@ BID_OFFSET = 52
 SUIT_SYMBOLS = "♥♦♣♠"                     # card id = suit * 13 + rank (rotten_rl/engine.py)
 RANKS = ("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")
 NOISE_SE = 2.0                            # a gain under this many standard errors is "noise"
+SAME = 0.05                               # points: two options closer than this are the same
+MIN_EFFECT = 0.5                          # points: a card is decisive if it moves the gain this much
 
 
 def card_label(card):
@@ -37,7 +39,8 @@ def describe(e, names=None, max_options=4):
     who = names[e["player"]]
     opts = {o["action"]: o for o in e["options"]}
     if e["phase"] == "bid":
-        head = f"{who} canta ({e['hand_size']} cartas)."
+        cards = "1 carta" if e["hand_size"] == 1 else f"{e['hand_size']} cartas"
+        head = f"{who} canta ({cards})."
     else:
         head = f"{who} juega: cantó {e['bid']} y lleva {e['tricks']}."
     lines = [head]
@@ -55,13 +58,17 @@ def describe(e, names=None, max_options=4):
         return lines
     c, a = action_label(e["choice"]), action_label(e["alt"])
     gain, se = e["gain"], e["se"]
-    if abs(gain) < NOISE_SE * se:
+    if abs(gain) < SAME:
+        lines.append(f"{c.capitalize()} y {a} rinden lo mismo.")
+    elif abs(gain) < NOISE_SE * se:
         lines.append(f"{c.capitalize()} y {a} rinden casi lo mismo ({_num(gain, sign=True)}, dentro del ruido).")
     elif gain > 0:
         lines.append(f"Por qué {c} y no {a}: rinde {_num(gain)} más en promedio.")
     else:
         lines.append(f"Simulando, {a} rendía {_num(-gain)} más que {c}.")
-    for d in e["decisive"]:
+    for d in e["decisive"] if abs(gain) >= SAME else []:
+        if abs(d["gain_has"] - d["gain_not"]) < MIN_EFFECT:
+            continue
         rival = names[d["rival"]]
         lines.append(f"  Si {rival} tiene el {card_label(d['card'])} ({_pct(d['has'])}): "
                      f"{_num(d['gain_has'], sign=True)}; si no: {_num(d['gain_not'], sign=True)}.")

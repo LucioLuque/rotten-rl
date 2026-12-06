@@ -43,3 +43,14 @@ def test_playing_and_single_option():
                      choice=12, net=12, alt=12, decisive=[])
     lines = describe(e, names=["Vos", "Ana"])
     assert lines[0] == "Ana juega: cantó 1 y lleva 0." and lines[-1] == "Es la única opción."
+
+
+def test_same_value_and_small_effects():
+    e = _explanation(gain=0.0, se=0.0, hand_size=1,
+                     decisive=[dict(rival=2, card=51, has=0.3, gain_has=0.01, gain_not=0.0)])
+    lines = describe(e, names=["Vos", "Ana", "Beto"])
+    assert lines[0] == "Ana canta (1 carta)."
+    assert "Cantar 2 y cantar 1 rinden lo mismo." in lines and not any("Si Beto" in x for x in lines)
+    e = _explanation(decisive=[dict(rival=2, card=51, has=0.3, gain_has=0.3, gain_not=0.2)])
+    assert not any("Si Beto" in x for x in describe(e, names=["Vos", "Ana", "Beto"]))
+

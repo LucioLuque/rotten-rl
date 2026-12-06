@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 6/12/2026 02:00.
+Actualizado: 6/12/2026 03:00.
 
 ## Dónde estamos
 
@@ -50,10 +50,12 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Próximos pasos
 
-1. **Etapa I**, primer paso: la interfaz única de explicación (por opción: valor, probabilidad de cumplir,
-   repartos decisivos) con los niveles 1 (lo que dice la red) y 2 (consecuencias simuladas con la red),
-   y usarla con PIMC si está; mostrarlo en `play.py`.
-2. Probar `play.py --pimc` jugando, en una compu con AVX2 y pygame (el servidor no tiene AVX2).
+1. **Etapa I** (`docs/explain/README.md`). Hecho el 6/12: el cálculo (`rotten_rl/explain/core.py`: por
+   opción, probabilidad de la red, puntos simulados, probabilidad de cumplir y cartas decisivas) y el
+   texto (`text.py`), probados con las redes reales (`scripts/explain/demo.py`). Sigue: agrupar las
+   cartas decisivas ("una más alta que la mía"), mostrarlo en `play.py` y los momentos críticos.
+2. Probar `play.py --pimc` (y las explicaciones) jugando, en una compu con AVX2 y pygame (el servidor
+   no tiene AVX2): ver si la notebook tiene AVX2.
 3. Juntar mis partidas con `play.py --profile` (para la etapa H).
 4. Después: H (estilo de cada rival) y la idea de entrenar con la búsqueda (como AlphaZe**). Ver
    `docs/plan.md`.

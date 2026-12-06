@@ -17,6 +17,7 @@
 | Robustez: un explotador entrenado contra el agente congelado (`train_ppo --opponent`) | `robustness/` |
 | Tamaño de la red: prueba con 1024 | `net_size/` |
 | Búsqueda al jugar (etapa G): PIMC, filtro de partículas, resultados y próximos pasos | `search/` |
+| Explicabilidad (etapa I): por qué canta y juega lo que juega, con la red sola o con PIMC | `explain/` |
 | Tarea auxiliar: adivinar las manos ajenas (`train_ppo --aux_hands`) | `aux_hands/` |
 | Cómo retomar un agente entrenado (tasa al retomar, de cero contra en tramos) | `resume/` |
 | Canto y juego en redes separadas (etapa B) | `split_policy/` |
