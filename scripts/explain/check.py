@@ -78,6 +78,8 @@ def main():
                         dvalue=abs(v1[c]["value"] - v2[c]["value"]),
                         dmade=abs(v1[c]["made"] - v2[c]["made"]),
                         feat_same=(f1 is not None and f2 is not None and key_f(f1) == key_f(f2)),
+                        feat_suit=(f1 is not None and f2 is not None and f1["suit"] == f2["suit"]),
+                        feat_top3=(f1 is not None and key_f(f1) in [key_f(g) for g in e2["decisive"]]),
                         has_feat=f1 is not None,
                         net_is_best=c == e1["options"][0]["action"],
                         p_made=0.5 * (v1[c]["made"] + v2[c]["made"]), made=None))
@@ -118,6 +120,10 @@ def main():
     out.append("| tiene un motivo claro | " + by_phase(lambda rs: np.mean([r["has_feat"] for r in rs]), pct) + " |")
     out.append("| mismo primer motivo (cuando hay) | " + by_phase(
         lambda rs: np.mean([r["feat_same"] for r in rs if r["has_feat"]]) if any(r["has_feat"] for r in rs) else float("nan"), pct) + " |")
+    out.append("| primer motivo del mismo palo (cuando hay) | " + by_phase(
+        lambda rs: np.mean([r["feat_suit"] for r in rs if r["has_feat"]]) if any(r["has_feat"] for r in rs) else float("nan"), pct) + " |")
+    out.append("| primer motivo entre los 3 del otro cálculo (cuando hay) | " + by_phase(
+        lambda rs: np.mean([r["feat_top3"] for r in rs if r["has_feat"]]) if any(r["has_feat"] for r in rs) else float("nan"), pct) + " |")
     out.append("| la red elige la mejor según la simulación | " + by_phase(lambda rs: np.mean([r["net_is_best"] for r in rs]), pct) + " |")
     out += ["", "## Calibración de \"cumple X %\" (la opción elegida, contra la ronda real)", "",
             "| dice | decisiones | cumplió de verdad |", "|---|---|---|"]
