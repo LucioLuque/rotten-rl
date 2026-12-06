@@ -128,6 +128,20 @@ def feature_names(n):
     return out
 
 
+_numbers_jit = jax.jit(_numbers, static_argnums=(3,))
+
+
+def critic_value(value_params, state, player):
+    """The critic's estimate for `player` in `state`: its round points still to come over the others'
+    mean (critic.py)."""
+    size = value_params[0][0].shape[0]
+    obs = jg.observation(state, player, True, True, size > jg.obs_size(True, True))[:size]
+    return mlp(value_params, obs[None, :])[0, 0] * jg.ROUND_SCORE_NORM
+
+
+_critic_jit = jax.jit(critic_value)
+
+
 def explain(params, state, key, num_deals=1024, temperature=1.0, particles=None, choice=None,
             top_cards=3, value_params=None):
     """The numbers behind the current player's decision in `state` (a JAX match), as plain Python:
