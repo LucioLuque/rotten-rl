@@ -29,6 +29,7 @@ from rotten_rl.search.policy import logits
 from rotten_rl.search.rollout import action_outcome
 
 MADE_POINTS = 10          # a made bid scores 10 + 2 x tricks; a missed one, the tricks (at most 7)
+MIN_Z = 3.0               # a feature of the hidden hands is decisive only if its effect is this clear
 
 
 def _numbers(params, state, key, num_deals, temperature, particles, choice):
@@ -64,11 +65,23 @@ def _numbers(params, state, key, num_deals, temperature, particles, choice):
 
     # Which hidden cards decided: the mean gain with and without each feature of the hidden hands
     # (FEATURES: a rival holds a card; a rival, or some rival, holds a card of a suit from a rank up).
+    # Only features whose effect is clear count: the difference of the two conditional means over its
+    # standard error (each mean's weighted variance over its effective number of deals) must reach
+    # MIN_Z; among those, the largest effect x sqrt(share) leads (what moves the most decisions).
     x = _features(hands, p)                                                   # [S, F]
-    has = w @ x
-    gain_has = (w * d) @ x / jnp.maximum(has, 1e-9)
-    gain_not = (w * d) @ (1.0 - x) / jnp.maximum(1.0 - has, 1e-9)
-    useful = (has > 0.02) & (has < 0.98)
+    w1, w0 = w[:, None] * x, w[:, None] * (1.0 - x)                           # [S, F]
+    has = w1.sum(axis=0)
+    gain_has = d @ w1 / jnp.maximum(has, 1e-9)
+    gain_not = d @ w0 / jnp.maximum(1.0 - has, 1e-9)
+
+    def var_of_mean(wk, mean, total):
+        var = ((d[:, None] - mean[None, :]) ** 2 * wk).sum(axis=0) / jnp.maximum(total, 1e-9)
+        n_eff = total ** 2 / jnp.maximum((wk ** 2).sum(axis=0), 1e-18)
+        return var / jnp.maximum(n_eff - 1.0, 1.0)
+
+    z = jnp.abs(gain_has - gain_not) / jnp.sqrt(var_of_mean(w1, gain_has, has)
+                                                + var_of_mean(w0, gain_not, 1.0 - has) + 1e-12)
+    useful = (has > 0.02) & (has < 0.98) & (z >= MIN_Z)
     score = jnp.where(useful, jnp.abs(gain_has - gain_not) * jnp.sqrt(has * (1.0 - has)), -1.0)
     return dict(actions=actions, valid=valid, value=value, points=w @ own,
                 made=w @ made.astype(jnp.float32), prob=probs, i_choice=i_choice, i_alt=i_alt,
