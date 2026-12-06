@@ -48,16 +48,26 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 - **Nada.** `queue52` terminó el 6/12 a las 01:30 (reporte: `docs/reportes/2026-12-05.md`). VPN apagada.
 
+## Pendiente de mí (Lucio)
+
+Pruebas que necesitan pantalla y una compu con AVX2 (el servidor no tiene; ver si la notebook tiene:
+`grep -o avx2 /proc/cpuinfo | head -1`), con JAX y pygame instalados:
+
+- `python scripts/play.py --players 3 --pimc`: los rivales juegan con PIMC. Ver que compile (hasta un
+  minuto al empezar) y que cada jugada de un rival tarde lo esperado (1 a 4 s sin GPU).
+- `python scripts/play.py --players 3 --explain`: tecla **E** (por qué jugó eso el último rival, o en mi
+  turno qué haría la red) y **M** (mis momentos críticos). Ver si se entienden y si sirven.
+- Las dos juntas (`--pimc --explain`) y con 7 jugadores.
+- Juntar partidas mías con `--profile` (para la etapa H).
+
 ## Próximos pasos
 
 1. **Etapa I** (`docs/explain/README.md`). Hecho el 6/12: el cálculo (`rotten_rl/explain/core.py`), el
    texto (`text.py`), los momentos críticos (`live.py`) y `play.py --explain` (E: por qué jugó eso o qué
    haría la red; M: momentos críticos). Probado con las redes reales en el lab y el panel sin pantalla.
-   Sigue: probarlo jugando y medir que las explicaciones sean estables.
-2. Probar `play.py --pimc` (y las explicaciones) jugando, en una compu con AVX2 y pygame (el servidor
-   no tiene AVX2): ver si la notebook tiene AVX2.
-3. Juntar mis partidas con `play.py --profile` (para la etapa H).
-4. Después: H (estilo de cada rival) y la idea de entrenar con la búsqueda (como AlphaZe**). Ver
+   En curso: medir que las explicaciones sean estables y estén calibradas (`scripts/explain/check.py`).
+2. Mis pruebas (arriba).
+3. Después: H (estilo de cada rival) y la idea de entrenar con la búsqueda (como AlphaZe**). Ver
    `docs/plan.md`.
 
 ## Cómo retomar
