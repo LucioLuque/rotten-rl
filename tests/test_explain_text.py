@@ -9,7 +9,7 @@ def _explanation(**kw):
                       dict(action=53, prob=0.25, value=0.9, points=10.5, made=0.40),
                       dict(action=52, prob=0.05, value=-0.5, points=6.0, made=0.20)],
              choice=54, net=54, alt=53, gain=0.9, se=0.1, deals=1024, ess=500.0,
-             decisive=[dict(rival=2, card=51, has=0.3, gain_has=2.1, gain_not=0.3)])
+             decisive=[dict(kind="card", rival=2, suit=3, rank=12, card=51, has=0.3, gain_has=2.1, gain_not=0.3)])
     e.update(kw)
     return e
 
@@ -47,10 +47,32 @@ def test_playing_and_single_option():
 
 def test_same_value_and_small_effects():
     e = _explanation(gain=0.0, se=0.0, hand_size=1,
-                     decisive=[dict(rival=2, card=51, has=0.3, gain_has=0.01, gain_not=0.0)])
+                     decisive=[dict(kind="card", rival=2, suit=3, rank=12, card=51, has=0.3, gain_has=0.01, gain_not=0.0)])
     lines = describe(e, names=["Vos", "Ana", "Beto"])
     assert lines[0] == "Ana canta (1 carta)."
     assert "Cantar 2 y cantar 1 rinden lo mismo." in lines and not any("Si Beto" in x for x in lines)
-    e = _explanation(decisive=[dict(rival=2, card=51, has=0.3, gain_has=0.3, gain_not=0.2)])
+    e = _explanation(decisive=[dict(kind="card", rival=2, suit=3, rank=12, card=51, has=0.3, gain_has=0.3, gain_not=0.2)])
     assert not any("Si Beto" in x for x in describe(e, names=["Vos", "Ana", "Beto"]))
+
+
+def test_feature_labels():
+    from rotten_rl.explain.text import feature_label
+    names = ["Vos", "Ana", "Beto"]
+    assert feature_label(dict(kind="card", rival=2, suit=3, rank=11), names) == "Beto tiene el K♠"
+    assert feature_label(dict(kind="from", rival=1, suit=0, rank=9), names) == "Ana tiene un ♥ de J para arriba"
+    assert feature_label(dict(kind="from", rival=1, suit=1, rank=0), names) == "Ana tiene algún ♦"
+    assert feature_label(dict(kind="some", rival=-1, suit=2, rank=8), names) == "alguien tiene un ♣ de 10 para arriba"
+
+
+def test_hidden_cards_and_moments():
+    from rotten_rl.explain.text import describe_moments
+    e = _explanation(phase="card", bid=1, tricks=0,
+                     options=[dict(action=12, prob=0.6, value=1.0, points=12.0, made=0.7),
+                              dict(action=25, prob=0.4, value=0.2, points=11.0, made=0.5)],
+                     choice=12, net=12, alt=25, gain=0.8, se=0.1, decisive=[])
+    text = "\n".join(describe(e, names=["Vos", "Ana", "Beto"], hide_cards=True))
+    assert "A♥" in text and "A♦" not in text and "su mejor otra carta" in text
+    m = describe_moments([(0.8, 3, dict(e, choice=25, alt=12, gain=-0.8))], names=["Vos", "Ana"])
+    assert m[1] == "  Ronda 3: Ana jugó A♦; A♥ rendía 0,8 más (cumple 70 % contra 50 %)."
+    assert "ninguna" in describe_moments([])[0]
 

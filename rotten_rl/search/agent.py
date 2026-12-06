@@ -70,6 +70,30 @@ def split_history(game, history):
     return orders, moves
 
 
+def format_arrays(game):
+    """(round_h int[MAX_ROUNDS], no_trump bool[MAX_ROUNDS], no_repeat) of a pyspiel podrida game."""
+    st = game.new_initial_state()
+    round_h = np.zeros(jg.MAX_ROUNDS, np.int32)
+    round_h[:len(st._ladder)] = st._ladder
+    no_trump = np.zeros(jg.MAX_ROUNDS, bool)
+    no_trump[:len(st._no_trump)] = st._no_trump
+    return round_h, no_trump, bool(getattr(st, "_no_repeat_bid", False))
+
+
+_step = jax.jit(jg.step)
+
+
+def jax_match(game, history):
+    """The JAX match at the end of a pyspiel `history` (the rounds not dealt yet get any order)."""
+    orders, moves = split_history(game, history)
+    round_h, no_trump, no_repeat = format_arrays(game)
+    padded = orders + [orders[-1]] * (jg.MAX_ROUNDS - len(orders))
+    state = jg.new_game(np.array(padded), game.num_players(), no_repeat, round_h, no_trump)
+    for a in moves:
+        state, _ = _step(state, jnp.int32(a))
+    return state
+
+
 class PimcAgent:
     """`agent(state, legal) -> action` for a pyspiel state, like the agents of tournament.make_agent."""
 
@@ -84,12 +108,7 @@ class PimcAgent:
         self.num_particles = p if num_particles is None else num_particles
         self.temperature = t if temperature is None else temperature
         self.params, self.game, self.n = params, game, n
-        st = game.new_initial_state()
-        self.round_h = np.zeros(jg.MAX_ROUNDS, np.int32)
-        self.round_h[:len(st._ladder)] = st._ladder
-        self.no_trump = np.zeros(jg.MAX_ROUNDS, bool)
-        self.no_trump[:len(st._no_trump)] = st._no_trump
-        self.no_repeat = bool(st._no_repeat_bid) if hasattr(st, "_no_repeat_bid") else False
+        self.round_h, self.no_trump, self.no_repeat = format_arrays(game)
         self.key = jax.random.PRNGKey(seed)
         self._step = jax.jit(jg.step)
         self._decide = jax.jit(

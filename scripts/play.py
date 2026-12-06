@@ -16,6 +16,7 @@ Run:
     python scripts/play.py --players 3 --format doble --no_repeat_bid    # a format and the rule
     python scripts/play.py --rival heuristic                    # practice against the heuristic
     python scripts/play.py --players 4 --pimc                   # the agent + PIMC search (needs JAX)
+    python scripts/play.py --players 3 --explain                # E explains, M critical moments (needs JAX)
     python scripts/play.py --profile lucio --spots 150          # chosen plays, one at a time
     python scripts/play.py --profile lucio                      # whole matches, saving decisions
     python scripts/play.py --profile lucio --rival lucio        # against the learned profile
@@ -28,6 +29,9 @@ Controls:
     SPACE                       -> advance (next round / skip the pause)
     F11 or F                    -> full screen / back to window
     A                           -> autoplay: a bot plays for you (without --profile)
+    E                           -> with --explain: why the last rival played that, or in your turn
+                                   what the network would do and why (E again or a click closes it)
+    M                           -> with --explain: the critical moments of your decisions this match
     V                           -> show/hide rival hands (without --profile)
     R                           -> new match, with the next deal
     ESC                         -> quit
@@ -106,6 +110,9 @@ class PodridaApp:
         self.rival_name, self.rival = make_agent(rival, self.pyspiel_game, "cpu", rng)
         if args.rival is None:
             self.rival_name = f"agente de {args.players}"
+        self.explainer = None
+        if args.explain:
+            self.explainer = self.make_explainer(rival, args, rng)
         self.pimc = None
         if args.pimc:
             self.pimc = self.make_pimc(rival, args, rng)
@@ -147,7 +154,59 @@ class PodridaApp:
         agent.warm_up(rng)
         return agent
 
+    def make_explainer(self, rival, args, rng):
+        """Explanations (rotten_rl/explain/) with the rival's network, or the agent of this n."""
+        try:
+            from rotten_rl.explain.live import Explainer
+            from rotten_rl.search.agent import load_params
+        except (ModuleNotFoundError, RuntimeError) as exc:      # no JAX, or a CPU it cannot run on
+            raise SystemExit(f"--explain necesita JAX: pip install jax ({exc})") from exc
+        try:
+            params = load_params(rival)
+        except Exception:
+            params = load_params(os.path.join(AGENTS_DIR, f"{args.players}p"))
+        self.renderer.splash("Preparando las explicaciones: la primera vez compila…")
+        explainer = Explainer(params, self.pyspiel_game)
+        explainer.warm_up(rng)
+        return explainer
+
+    def names(self):
+        return [p.name for p in self.game.players]
+
+    def toggle_explanation(self) -> None:
+        """E: why the last rival played that, or in my turn what the network would do and why."""
+        from rotten_rl.explain.text import describe
+        if self.panel:
+            self.panel = None
+            return
+        match = self.match
+        if match.human_turn and not match.round_over:
+            e = self.explainer.explain(match.state.history())
+            self.panel = ["Qué haría la red en tu lugar:"] + describe(e, self.names())
+        elif self.last_bot is not None:
+            history, action = self.last_bot
+            e = self.explainer.explain(history, choice=action)
+            same_round = not match.round_over
+            self.panel = ["Por qué jugó eso:"] + describe(e, self.names(), hide_cards=same_round)
+        else:
+            self.message = "Todavía no hay una jugada para explicar"
+
+    def show_moments(self) -> None:
+        """M: the critical moments of my decisions in this match."""
+        from rotten_rl.explain.text import describe_moments
+        if self.panel:
+            self.panel = None
+            return
+        if not self.my_decisions:
+            self.message = "Todavía no hay decisiones tuyas"
+            return
+        self.renderer.splash(f"Analizando tus {len(self.my_decisions)} decisiones…")
+        self.panel = describe_moments(self.explainer.moments(self.my_decisions), self.names())
+
     def new_match(self) -> None:
+        self.panel = None
+        self.last_bot = None
+        self.my_decisions = []
         if self.spots is not None:
             return self.show_spot()
         n = self.pyspiel_game.num_players()
@@ -246,6 +305,10 @@ class PodridaApp:
             elif event.key == pygame.K_a and not self.saving:
                 self.autoplay = not self.autoplay
                 self.message = "Autoplay activado: juega un bot por vos" if self.autoplay else "Autoplay pausado"
+            elif event.key == pygame.K_e and self.explainer is not None and self.spots is None:
+                self.toggle_explanation()
+            elif event.key == pygame.K_m and self.explainer is not None and self.spots is None:
+                self.show_moments()
             elif event.key == pygame.K_r:
                 self.new_match()
                 self.message = "Partida nueva. " + self.message
@@ -255,6 +318,9 @@ class PodridaApp:
                     self.advance_round()
 
     def handle_click(self, pos) -> None:
+        if self.panel:
+            self.panel = None
+            return
         game = self.game
 
         button = self.renderer.button_at(pos)
@@ -291,6 +357,8 @@ class PodridaApp:
 
     def apply(self, action_id: int) -> None:
         game = self.game
+        if self.explainer is not None and self.spots is None and self.match.human_turn:
+            self.my_decisions.append((list(self.match.state.history()), action_id))
         idx = game.current_player_index
         name = game.players[idx].name
         tricks_before = len(game.completed_tricks)
@@ -361,7 +429,7 @@ class PodridaApp:
         match = self.match
         if self.spots is not None:
             return
-        if match.round_over or self.frozen or time.time() < self.next_bot_time:
+        if match.round_over or self.frozen or time.time() < self.next_bot_time or self.panel:
             return
         if match.human_turn and not self.autoplay:
             return
@@ -372,6 +440,8 @@ class PodridaApp:
         state = match.state
         act = self.helper if match.human_turn else (self.pimc or self.rival)
         action = act(state, state.legal_actions())
+        if not match.human_turn:
+            self.last_bot = (list(state.history()), action)
         match.apply(action)
         self.after_move(action, name, tricks_before)
 
@@ -414,6 +484,7 @@ class PodridaApp:
             played_cards=([c for trick in game.completed_tricks for _, c in trick] if spot else None),
             status=self.status,
             banner=self.banner(),
+            panel=self.panel,
         )
 
 
@@ -439,6 +510,9 @@ def parse_args(argv=None):
     p.add_argument("--pimc_samples", type=int, default=None,
                    help="deals per decision for --pimc (fewer is faster on a CPU; on a slow one, "
                         "e.g. a Raspberry Pi, try 1024 with 2 or 3 players)")
+    p.add_argument("--explain", action="store_true",
+                   help="explanations (docs/explain/; needs JAX): E explains the last rival play or "
+                        "what the network would do in your turn, M the critical moments of yours")
     p.add_argument("--render_mode", default="human", help=argparse.SUPPRESS)
     args = p.parse_args(argv)
     if args.spots and not args.profile:

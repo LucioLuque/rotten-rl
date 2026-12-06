@@ -7,8 +7,10 @@ For the player to move, one row per legal option (each bid or card), with:
     respect what is known, weighted by how likely they make what the others did this round (as PIMC),
     and the rest of the round played by the network after the option. From the round's points: the
     mean points over the others' mean, the player's mean points and the chance of making the bid;
-  - which hidden cards decided between the chosen option and the best other one: for each rival and
-    card, the mean gain of the chosen option when that rival holds the card and when not.
+  - which hidden cards decided between the chosen option and the best other one: the mean gain of the
+    chosen option with and without each feature of the hidden hands (a rival holds a card; a rival,
+    or some rival, holds a card of a suit from a rank up), the best few, at most one per rival and
+    suit.
 
 It works with the network alone. When PIMC played (rotten_rl/search/agent.py), the same numbers are
 its own accounts (same deals and weights) and its particles can be passed in. Everything comes back as
@@ -22,7 +24,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from rotten_rl.jax_engine import game as jg
-from rotten_rl.search import knowledge, pimc
+from rotten_rl.search import pimc
 from rotten_rl.search.policy import logits
 from rotten_rl.search.rollout import action_outcome
 
@@ -60,18 +62,42 @@ def _numbers(params, state, key, num_deals, temperature, particles, choice):
     ess = 1.0 / (w ** 2).sum()
     se = jnp.sqrt((w @ (d - gain) ** 2) / jnp.maximum(ess - 1.0, 1.0))
 
-    # Which hidden cards decided: mean gain with and without each (rival, card).
-    x = hands.astype(jnp.float32)                                             # [S, n, 52]
-    has = jnp.einsum("s,sjc->jc", w, x)                                       # P(rival j holds c)
-    gain_has = jnp.einsum("s,s,sjc->jc", w, d, x) / jnp.maximum(has, 1e-9)
-    gain_not = jnp.einsum("s,s,sjc->jc", w, d, 1.0 - x) / jnp.maximum(1.0 - has, 1e-9)
-    can = knowledge.can_hold(state, p)
-    useful = can & (has > 0.02) & (has < 0.98)
+    # Which hidden cards decided: the mean gain with and without each feature of the hidden hands
+    # (FEATURES: a rival holds a card; a rival, or some rival, holds a card of a suit from a rank up).
+    x = _features(hands, p)                                                   # [S, F]
+    has = w @ x
+    gain_has = (w * d) @ x / jnp.maximum(has, 1e-9)
+    gain_not = (w * d) @ (1.0 - x) / jnp.maximum(1.0 - has, 1e-9)
+    useful = (has > 0.02) & (has < 0.98)
     score = jnp.where(useful, jnp.abs(gain_has - gain_not) * jnp.sqrt(has * (1.0 - has)), -1.0)
     return dict(actions=actions, valid=valid, value=value, points=w @ own,
                 made=w @ made.astype(jnp.float32), prob=probs, i_choice=i_choice, i_alt=i_alt,
                 gain=gain, se=se, ess=ess, has=has, gain_has=gain_has, gain_not=gain_not,
                 score=score)
+
+
+def _features(hands, player):
+    """float[S, F] the features of the hidden hands, in the order of feature_names: for each rival j
+    and card c, "j holds c" (n x 52); for each rival j, suit s and rank r, "j holds a card of s of
+    rank r or higher" (n x 52); for each suit and rank, the same for "some rival" (52). The player's
+    own row is all zero (its hand is no feature)."""
+    n = hands.shape[1]
+    h = hands & (jnp.arange(n) != player)[None, :, None]                      # [S, n, 52]
+    by_suit = h.reshape(h.shape[0], n, 4, 13)
+    from_rank = jnp.flip(jnp.cumsum(jnp.flip(by_suit, -1), -1), -1) > 0       # holds rank >= r
+    some = from_rank.any(axis=1)                                               # [S, 4, 13]
+    s = h.shape[0]
+    return jnp.concatenate([h.reshape(s, -1), from_rank.reshape(s, -1),
+                            some.reshape(s, -1)], axis=1).astype(jnp.float32)
+
+
+def feature_names(n):
+    """[(kind, rival, suit, rank)] of _features: kind "card" (rival holds that card), "from" (rival
+    holds a card of that suit from that rank up) or "some" (some rival does; rival -1)."""
+    out = [("card", j, c // 13, c % 13) for j in range(n) for c in range(52)]
+    out += [("from", j, c // 13, c % 13) for j in range(n) for c in range(52)]
+    out += [("some", -1, c // 13, c % 13) for c in range(52)]
+    return out
 
 
 _numbers_jit = jax.jit(_numbers, static_argnums=(3,))
@@ -97,15 +123,20 @@ def explain(params, state, key, num_deals=1024, temperature=1.0, particles=None,
                     points=float(r["points"][i]), made=float(r["made"][i]))
                for i, a in enumerate(r["actions"]) if r["valid"][i]]
     options.sort(key=lambda o: -o["value"])
-    order = np.argsort(-r["score"], axis=None)[:top_cards]
-    decisive = []
-    for flat in order:
-        j, c = np.unravel_index(flat, r["score"].shape)
-        if r["score"][j, c] <= 0:
+    # The best features, at most one per (who, suit): a card, "from a rank up" and "some rival" on the
+    # same suit tell nearly the same story.
+    names = feature_names(int(state.hands.shape[0]))
+    decisive, seen = [], set()
+    for f in np.argsort(-r["score"]):
+        if r["score"][f] <= 0 or len(decisive) == top_cards:
             break
-        decisive.append(dict(rival=int(j), card=int(c), has=float(r["has"][j, c]),
-                             gain_has=float(r["gain_has"][j, c]),
-                             gain_not=float(r["gain_not"][j, c])))
+        kind, j, suit, rank = names[f]
+        if (j, suit) in seen:
+            continue
+        seen.add((j, suit))
+        decisive.append(dict(kind=kind, rival=j, suit=suit, rank=rank, card=suit * 13 + rank,
+                             has=float(r["has"][f]), gain_has=float(r["gain_has"][f]),
+                             gain_not=float(r["gain_not"][f])))
     bid = int(state.bids[p])
     return dict(player=p, phase="bid" if int(state.phase) == jg.BIDDING else "card",
                 hand_size=int(jg.hand_size(state)), bid=None if bid < 0 else bid,

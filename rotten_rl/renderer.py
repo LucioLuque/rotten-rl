@@ -421,6 +421,7 @@ class PodridaPygameRenderer:
         played_cards: Optional[Sequence[Card]] = None,
         status: Optional[str] = None,
         banner: Optional[Tuple[str, str, str]] = None,
+        panel: Optional[Sequence[str]] = None,
     ) -> Optional[Any]:
         """
         Dibuja el estado actual del juego.
@@ -441,6 +442,7 @@ class PodridaPygameRenderer:
             played_cards: cartas ya jugadas, en el panel en vez del historial.
             status: texto chico a la derecha del encabezado (rival, si se guarda).
             banner: (título, detalle, texto del botón) del cartel final.
+            panel: líneas de texto en un panel sobre la mesa (la primera, como título).
         """
         if self._closed:
             return None
@@ -479,6 +481,8 @@ class PodridaPygameRenderer:
             self._draw_next_round_button(surface, mouse_pos, next_label)
         if banner:
             self._draw_banner(surface, banner, mouse_pos)
+        if panel:
+            self._draw_text_panel(surface, panel)
 
         if self.render_mode == "human":
             pygame.display.flip()
@@ -1147,6 +1151,30 @@ class PodridaPygameRenderer:
         rect = pygame.Rect(0, 0, self._px(220), self._px(52))
         rect.center = (panel.centerx, panel.bottom - self._px(52))
         self._draw_action_button(surface, rect, button, "banner", mouse_pos)
+
+    def _draw_text_panel(self, surface: Any, lines: Sequence[str]) -> None:
+        """Text panel over the table (explanations): the first line as a title, the rest below."""
+        pygame = self._require_pygame()
+        mx, my, mw, mh = self._main_rect
+        size, line_h, pad = 15, self._px(22), self._px(18)
+        width = min(mw - self._px(40), self._px(900))
+        height = min(pad * 2 + line_h * (len(lines) + 1), mh - self._px(20))
+        panel = pygame.Rect(0, 0, width, height)
+        panel.center = (mx + mw // 2, my + mh // 2)
+        veil = pygame.Surface((panel.w, panel.h), pygame.SRCALPHA)
+        veil.fill((*self.PANEL[:3], 238))
+        surface.blit(veil, panel.topleft)
+        pygame.draw.rect(surface, self.GOLD, panel, width=self._px(2), border_radius=self._px(12))
+        y = panel.y + pad
+        for i, line in enumerate(lines):
+            if y + line_h > panel.bottom - pad:
+                break
+            bold = i == 0
+            self._text(surface, self._ellipsize(line, size, panel.w - 2 * pad, bold=bold),
+                       (panel.x + pad, y), size, self.GOLD if bold else self.TEXT, bold=bold)
+            y += line_h + (self._px(6) if i == 0 else 0)
+        self._text(surface, "E o clic: cerrar", (panel.right - pad, panel.bottom - pad - self._px(16)),
+                   12, self.GOLD, align="right")
 
     def splash(self, text: str) -> None:
         """Pantalla de espera, antes de que haya una partida."""

@@ -28,8 +28,8 @@ def test_explanation_covers_the_legal_options(n, round_ptr, plays):
     if len(legal) > 1:
         assert e["alt"] in legal and e["alt"] != e["choice"]
     for d in e["decisive"]:
-        assert d["rival"] != e["player"] and 0.0 < d["has"] < 1.0
-        assert not bool(s.hands[e["player"], d["card"]])            # a card the player cannot see
+        assert d["rival"] != e["player"] and 0.0 < d["has"] < 1.0 and d["kind"] in ("card", "from", "some")
+        assert d["kind"] != "card" or not bool(s.hands[e["player"], d["card"]])   # one the player cannot see
     assert describe(e)[0]
 
 
