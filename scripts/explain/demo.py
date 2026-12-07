@@ -39,11 +39,17 @@ def main():
     p.add_argument("--decisions", type=int, default=12, help="decisions to explain")
     p.add_argument("--deals", type=int, default=1024)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--agent_dir", default=None,
+                   help="data/agents/<n>p with obs_mean.npz, to show what weighed in each decision")
     p.add_argument("--out", required=True)
     a = p.parse_args()
     path, _, name = policy_file(os.path.expanduser(a.run))
     params = from_torch_state_dict(torch.load(path, map_location="cpu"))
     value = load_value(a.run)
+    obs_mean = None
+    if a.agent_dir:
+        from rotten_rl.explain.live import load_agent_files
+        obs_mean = load_agent_files(a.agent_dir)[0]
     n = a.players
     temperature = recipe(n)[2]
     key = jax.random.PRNGKey(a.seed)
@@ -63,7 +69,8 @@ def main():
         if len(legal) > 1:
             if i % every == 0:
                 key, k = jax.random.split(key)
-                e = explain(params, s, k, num_deals=a.deals, temperature=temperature, value_params=value)
+                e = explain(params, s, k, num_deals=a.deals, temperature=temperature, value_params=value,
+                            obs_mean=obs_mean)
                 out += [f"## Ronda {int(s.round_ptr) + 1}", "", "```", *describe(e, NAMES), "```", ""]
                 done += 1
             i += 1
