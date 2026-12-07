@@ -8,9 +8,11 @@ plain numpy (a small MLP with ReLU):
      not used to fit them. Each against two controls: the same model on the raw observation, and on the
      layers of a network with random weights (what any big random projection gives). A concept the
      hidden layers give better than both is something the network computes.
-  2. What it looks at (level 4): each group of the observation set to zero (the information removed),
-     and how much the network's choice changes (total variation between the two distributions over the
-     legal actions, and how often its top action changes), for bids and cards.
+  2. What it looks at (level 4): each group of the observation replaced by the same group of another
+     decision of the same phase drawn at random (the information scrambled; setting it to zero instead would also move
+     inputs that never change, like the number of players, out of anything the network saw), and how
+     much the network's choice changes (total variation between the two distributions over the legal
+     actions, and how often its top action changes), for bids and cards.
   3. Bids as rules: a decision tree that imitates the network's bid from a few features of the hand
      (sklearn), how often it agrees with the network, and its rules in words.
 
@@ -161,18 +163,23 @@ def main():
     base = masked_softmax(forward(params, x)[1], lg)
     top = base.argmax(axis=1)
     phase = d["phase"][sample]
-    lines += ["## 2. Qué mira (cada grupo de datos de la entrada, quitado)", "",
-              "Cuánto cambia la decisión de la red si se borra (pone en cero) un grupo de la observación: "
+    lines += ["## 2. Qué mira (cada grupo de datos de la entrada, mezclado)", "",
+              "Cuánto cambia la decisión de la red si un grupo de la observación se reemplaza por el de "
+              "otra decisión al azar de la misma fase (lo que es siempre igual no cuenta): "
               "distancia total entre las dos distribuciones sobre las opciones legales (0 = nada, 1 = "
               "todo) y cuántas veces cambia su opción preferida.", "",
               "| grupo | canto: distancia | canto: cambia | carta: distancia | carta: cambia |",
               "|---|---|---|---|---|"]
     start, rows = 0, []
+    other = np.arange(len(x))                       # another decision of the same phase
+    for ph in (0, 1):
+        idx = np.flatnonzero(phase == ph)
+        other[idx] = rng.permutation(idx)
     for gname, gsize in GROUPS:
         if start >= size:
             break
         xo = x.copy()
-        xo[:, start:start + gsize] = 0.0
+        xo[:, start:start + gsize] = x[other, start:start + gsize]
         q = masked_softmax(forward(params, xo)[1], lg)
         tv = 0.5 * np.abs(q - base).sum(axis=1)
         changed = q.argmax(axis=1) != top

@@ -69,12 +69,70 @@ dice 60 %, cumple 61 %; dice 80 %, cumple 84 %). **Los números de cada opción 
 - La red elige la mejor opción según la simulación el 68 a 76 % de las veces (canto: ~90 %; carta:
   ~63 %): en las cartas, muchas opciones rinden casi lo mismo.
 
+## Qué sabe la red, qué mira y cómo canta (7/12, niveles 3 y 4)
+
+`scripts/explain/collect.py` en la -14 (la red contra sí misma: 65 mil decisiones de 300 partidas con 3
+jugadores, 50 mil de 100 con 7) y `scripts/explain/probes.py` en el servidor. Resultados completos en
+`runs/lab/labo-s004-14/explain/probes_{3,7}p.md`.
+
+**Sondas (nivel 3).** Un modelo lineal lee un concepto de cada fuente, en partidas que no usó para
+ajustarse. Controles: la observación cruda y las capas de una red con pesos al azar.
+
+| concepto (3 jugadores; 7 entre paréntesis) | observación | capa 1 | capa 2 | capa 1 al azar |
+|---|---|---|---|---|
+| cuántos triunfos tiene (R²) | 0,53 (0,53) | **0,88 (0,88)** | 0,62 (0,59) | 0,34 (0,28) |
+| tiene el triunfo más alto que queda (AUC) | 0,91 (0,88) | **0,95 (0,98)** | 0,87 (0,90) | 0,83 (0,77) |
+| va a cumplir el canto (futuro; AUC) | 0,65 (0,67) | **0,75 (0,80)** | 0,74 (0,76) | 0,61 (0,64) |
+| algún rival no tiene triunfo (oculto; AUC) | 0,91 (0,92) | 0,91 (0,93) | 0,84 (0,82) | 0,86 (0,91) |
+| el siguiente tiene el as de triunfo (oculto; AUC) | 0,79 (0,84) | 0,81 (0,74) | 0,72 (0,62) | 0,74 (0,76) |
+
+- **La red calcula su fuerza en triunfos**: cuántos tiene y si tiene el más alto se leen de su primera
+  capa mucho mejor que de la observación (donde están repartidos en 52 cartas) y que de una red al azar.
+- **Anticipa si va a cumplir** mejor que lo que da la observación.
+- **De las manos ocultas no sabe más que lo que ya está en la observación** (los palos que se sabe que
+  faltan, lo jugado): no se arma una idea propia de las manos ajenas. Es justo lo que PIMC le agrega.
+- ("Bazas que le faltan" está tal cual en la observación: no dice nada.)
+
+**Qué mira (nivel 4).** Cada grupo de la observación se reemplaza por el de otra decisión al azar de la
+misma fase, y se mide cuánto cambia su opción preferida (con cero en vez de mezclar, datos que nunca
+cambian, como la cantidad de jugadores, parecían importantes: se descartó). Lo que más pesa:
+
+| | canto, 3 jugadores | canto, 7 | carta, 3 | carta, 7 |
+|---|---|---|---|---|
+| sus cartas, las jugadas y el triunfo | 47 % | 43 % | 23 % | 24 % |
+| cantos de la ronda | 24 % | 9 % | 24 % | 17 % |
+| bazas que le faltan a cada uno | 20 % | 8 % | 25 % | 17 % |
+| cartas vistas por palo | 34 % | 17 % | 9 % | 9 % |
+| palo de triunfo | 30 % | 24 % | 13 % | 13 % |
+| formato (rondas que quedan) | 26 % | 13 % | 10 % | 9 % |
+| **puntajes de la partida** | **0 %** | **1 %** | **0 %** | **2 %** |
+
+**No mira el puntaje de la partida**: juega cada ronda igual vaya ganando o perdiendo (cada ronda es un
+episodio del entrenamiento; ya visto el 9/11 en `docs/match_value/`). Al cantar, con 7 jugadores pesa
+menos lo que cantaron los demás que con 3.
+
+**El canto en reglas.** Un árbol imita el canto de la red con rasgos simples de la mano y de la mesa:
+
+| profundidad | 3 jugadores: igual a la red | a 1 o menos | 7: igual | a 1 o menos |
+|---|---|---|---|---|
+| 3 (8 hojas) | 55 % | 90 % | 73 % | 98 % |
+| 8 | 62 % | 93 % | 75 % | 99 % |
+
+Las reglas de profundidad 3, en palabras:
+- **3 jugadores:** canta tantos como triunfos tenga (hasta 3); con un solo triunfo y un as de otro palo,
+  2; sin triunfos, 0 (en una ronda sin triunfo, 1 si es el último en cantar).
+- **7 jugadores:** canta 1 si tiene 2 triunfos, o uno solo pero alto (Q, K o A); 2 con 3 triunfos o más;
+  si no, 0.
+
+Una regla de 8 casos acierta el canto exacto de la red la mitad de las veces (3 jugadores) o tres de cada
+cuatro (7), y casi siempre queda a 1 o menos. El resto depende de detalles que el árbol no ve.
+
 ## Niveles (del plan)
 
 1. Lo que dice la red: hecho (probabilidad de cada opción y el valor de su crítico, `critic.py`).
 2. Consecuencias simuladas con la red: hecho.
-3. Sondas sobre la red: más adelante.
-4. Qué datos de la entrada pesaron (SHAP, gradientes): más adelante.
+3. Sondas sobre la red: hecho el 7/12 (arriba).
+4. Qué datos de la entrada pesaron: hecho el 7/12, en general (mezclando cada grupo); falta por decisión.
 
 ## Límites que ya se ven
 
@@ -88,4 +146,5 @@ dice 60 %, cumple 61 %; dice 80 %, cumple 84 %). **Los números de cada opción 
 1. Probarlo jugando (`play.py --explain`, en una compu con AVX2 y pygame).
 2. Hecho el 6/12: estabilidad y calibración medidas; con `--pimc`, la explicación usa las partículas de
    PIMC; el crítico de la red.
-3. Niveles 3 y 4 (sondas, qué datos de la entrada pesaron) y el canto destilado en un árbol.
+3. Hecho el 7/12: niveles 3 y 4 y el canto en un árbol (arriba). Falta: el nivel 4 por decisión (qué
+   pesó en esta jugada) y las reglas del canto en `play.py`.

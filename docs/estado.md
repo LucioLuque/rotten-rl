@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 6/12/2026 21:00.
+Actualizado: 7/12/2026 17:30.
 
 ## Dónde estamos
 
@@ -64,13 +64,12 @@ desde el servidor (las redes no están en git: `checkpoints/` y `value.npz` se i
 
 ## Próximos pasos
 
-1. **Etapa I** (`docs/explain/README.md`). Hecho el 6/12: el cálculo (`rotten_rl/explain/core.py`), el
-   texto (`text.py`), los momentos críticos (`live.py`) y `play.py --explain` (E: por qué jugó eso o qué
-   haría la red; M: momentos críticos). Probado con las redes reales en el lab y el panel sin pantalla.
-   Medido (`scripts/explain/check.py`): "cumple X %" está bien calibrado y la mejor opción es estable;
-   el motivo era inestable y se hizo más firme (motivos gruesos, confirmados por dos mitades de los
-   repartos, 4096 con GPU). Además, el crítico de la red y, con `--pimc`, sus partículas. Sigue: niveles
-   3 y 4 (sondas, qué datos de la entrada pesaron) y el canto en un árbol.
+1. **Etapa I** (`docs/explain/README.md`). Hecho: explicaciones por decisión (`rotten_rl/explain/`,
+   `play.py --explain`), medidas (calibradas; el motivo, lo menos firme), el crítico de la red, y el 7/12
+   los niveles 3 y 4 y el canto en reglas: la red calcula su fuerza en triunfos y si va a cumplir, no se
+   arma idea propia de las manos ajenas, no mira el puntaje de la partida, y un árbol de 8 casos imita su
+   canto (55 % exacto y 90 % a 1 o menos con 3 jugadores; 73 % y 98 % con 7). Sigue: el nivel 4 por
+   decisión y las reglas del canto en `play.py`.
 2. Mis pruebas (arriba).
 3. Después: H (estilo de cada rival) y la idea de entrenar con la búsqueda (como AlphaZe**). Ver
    `docs/plan.md`.
