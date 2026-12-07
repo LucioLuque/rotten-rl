@@ -70,3 +70,17 @@ def test_critic_value():
     assert explain(format_net(n, 1), s, jax.random.PRNGKey(0), num_deals=8)["critic"] is None
     assert "La red espera" in describe(e)[0]
 
+
+def test_weights_of_one_decision():
+    from rotten_rl.jax_engine import ppo  # noqa: F401
+    from search_states import format_net
+    n = 3
+    s = midround_state(n, 3, 4, seed=2)
+    params = format_net(n, 1)
+    size = params[0][0].shape[0]
+    mean = {"bid": np.full(size, 0.1, np.float32), "card": np.full(size, 0.1, np.float32)}
+    e = explain(params, s, jax.random.PRNGKey(0), num_deals=8, obs_mean=mean)
+    assert len(e["weights"]) <= 3
+    assert all(0.05 <= w["change"] <= 1.0 for w in e["weights"])
+    assert explain(params, s, jax.random.PRNGKey(0), num_deals=8)["weights"] == []
+

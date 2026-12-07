@@ -26,7 +26,7 @@ import numpy as np
 from rotten_rl.jax_engine import game as jg
 from rotten_rl.search import pimc
 from rotten_rl.jax_engine.ppo import mlp
-from rotten_rl.search.policy import logits
+from rotten_rl.search.policy import logits, observation
 from rotten_rl.search.rollout import action_outcome
 
 MADE_POINTS = 10          # a made bid scores 10 + 2 x tricks; a missed one, the tricks (at most 7)
@@ -142,8 +142,33 @@ def critic_value(value_params, state, player):
 _critic_jit = jax.jit(critic_value)
 
 
+def weights(params, state, obs_mean, choice, top=3, min_change=0.05):
+    """What weighed in this decision (level 4): each group of the observation (groups.py) replaced by
+    its mean (`obs_mean`: the mean observation of decisions of this phase, from scripts/explain/
+    probes.py), and how much the network's choice changes: total variation over the legal actions and
+    the drop of the probability of `choice`. The `top` groups that change it at least `min_change`."""
+    from .groups import group_slices
+    p = state.current
+    obs = observation(params, state, p)
+    size = obs.shape[0]
+    mean = jnp.asarray(obs_mean[:size])
+    slices = group_slices(size)
+    mask = np.zeros((len(slices), size), np.float32)
+    for i, (_, a, b) in enumerate(slices):
+        mask[i, a:b] = 1.0
+    mask = jnp.asarray(mask)
+    x = jnp.concatenate([obs[None, :], obs[None, :] * (1.0 - mask) + mean[None, :] * mask])
+    legal = jg.legal_mask(state)
+    probs = jax.nn.softmax(jnp.where(legal[None, :], mlp(params, x), -1e9), axis=1)
+    tv = 0.5 * jnp.abs(probs[1:] - probs[0]).sum(axis=1)
+    drop = probs[0, choice] - probs[1:, choice]
+    tv, drop = np.asarray(tv), np.asarray(drop)
+    order = [i for i in np.argsort(-tv) if tv[i] >= min_change][:top]
+    return [dict(group=slices[i][0], change=float(tv[i]), drop=float(drop[i])) for i in order]
+
+
 def explain(params, state, key, num_deals=1024, temperature=1.0, particles=None, choice=None,
-            top_cards=3, value_params=None):
+            top_cards=3, value_params=None, obs_mean=None):
     """The numbers behind the current player's decision in `state` (a JAX match), as plain Python:
       player, phase ("bid" or "card"), hand_size, bid (the player's bid, None while bidding),
       tricks (won so far), options: [{action, prob, value, points, made}] sorted by value (value =
@@ -153,7 +178,9 @@ def explain(params, state, key, num_deals=1024, temperature=1.0, particles=None,
       its standard error), deals and ess (deals simulated, effective number), and decisive:
       [{kind, rival, suit, rank, card, has, gain_has, gain_not}] what of the hidden hands most changed
       the gain, and critic: with `value_params` (critic.py), the network's own estimate of its round
-      points over the others' mean (None without).
+      points over the others' mean (None without), and weights: with `obs_mean` ({"bid": ..., "card":
+      ...}, the mean observations), what of the observation weighed most in the network's choice
+      (`weights`; [] without).
     The simulation plays the network in every seat after the option (also for the player)."""
     p = int(state.current)
     net = int(jnp.argmax(logits(params, state, state.current)))
@@ -183,7 +210,11 @@ def explain(params, state, key, num_deals=1024, temperature=1.0, particles=None,
     if value_params is not None:
         vp = [(jnp.asarray(w), jnp.asarray(b)) for w, b in value_params]
         critic = float(_critic_jit(vp, state, state.current))
-    return dict(critic=critic, player=p, phase="bid" if int(state.phase) == jg.BIDDING else "card",
+    w_list = []
+    if obs_mean is not None:
+        phase = "bid" if int(state.phase) == jg.BIDDING else "card"
+        w_list = weights(params, state, obs_mean[phase], choice)
+    return dict(weights=w_list, critic=critic, player=p, phase="bid" if int(state.phase) == jg.BIDDING else "card",
                 hand_size=int(jg.hand_size(state)), bid=None if bid < 0 else bid,
                 tricks=int(state.tricks_won[p]), options=options, choice=choice, net=net,
                 alt=int(r["actions"][int(r["i_alt"])]), gain=float(r["gain"]), se=float(r["se"]),

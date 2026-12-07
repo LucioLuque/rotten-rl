@@ -16,10 +16,29 @@ from rotten_rl.search.agent import has_gpu, jax_match, recipe
 from .core import explain
 
 
+def load_agent_files(agent_dir):
+    """(obs_mean, bid_rules) written by scripts/explain/probes.py --agent_dir, or None for each."""
+    import json
+    import os
+    obs_mean = rules = None
+    path = os.path.join(agent_dir, "obs_mean.npz")
+    if os.path.isfile(path):
+        z = np.load(path)
+        obs_mean = {k: z[k] for k in ("bid", "card")}
+    path = os.path.join(agent_dir, "bid_rules.json")
+    if os.path.isfile(path):
+        with open(path) as f:
+            rules = json.load(f)
+    return obs_mean, rules
+
+
 class Explainer:
-    def __init__(self, params, game, num_deals=None, seed=0, value_params=None):
-        """`value_params`: the network's critic (critic.load_value), to show what it expects."""
+    def __init__(self, params, game, num_deals=None, seed=0, value_params=None, obs_mean=None):
+        """`value_params`: the network's critic (critic.load_value), to show what it expects;
+        `obs_mean`: {"bid": ..., "card": ...} the mean observations (load_agent_files), to show what
+        weighed in each decision."""
         self.params, self.game, self.value_params = params, game, value_params
+        self.obs_mean = obs_mean
         # 4096 deals make the reasons steadier (docs/explain/README.md); on a CPU, 1024 (~1 s).
         self.num_deals = num_deals or (4096 if has_gpu() else 1024)
         self.temperature = recipe(game.num_players())[2]
@@ -36,7 +55,7 @@ class Explainer:
         state = jax_match(self.game, history)
         return explain(self.params, state, self._key(), num_deals or self.num_deals,
                        self.temperature, particles=particles, choice=choice,
-                       value_params=self.value_params)
+                       value_params=self.value_params, obs_mean=self.obs_mean)
 
     def warm_up(self, rng):
         """Compiles on a throwaway decision (the first explanation otherwise takes long)."""

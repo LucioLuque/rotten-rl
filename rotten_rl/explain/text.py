@@ -92,6 +92,10 @@ def describe(e, names=None, max_options=4, hide_cards=False):
                      f"{_num(d['gain_has'], sign=True)}; si no: {_num(d['gain_not'], sign=True)}.")
     if e["choice"] != e["net"] and not hide:
         lines.append(f"La red sola elegía {action_label(e['net'])}.")
+    if e.get("weights"):
+        parts = [f"{w['group']} ({_pct(w['change'])})" for w in e["weights"]]
+        lines.append("Lo que más pesó para la red (cuánto cambia su elección sin ese dato): "
+                     + "; ".join(parts) + ".")
     return lines
 
 

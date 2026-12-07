@@ -15,6 +15,9 @@ plain numpy (a small MLP with ReLU):
      actions, and how often its top action changes), for bids and cards.
   3. Bids as rules: a decision tree that imitates the network's bid from a few features of the hand
      (sklearn), how often it agrees with the network, and its rules in words.
+With --agent_dir (data/agents/<n>p), also writes there what play.py --explain uses: obs_mean.npz (the
+mean observation of bids and of cards, the reference of "what weighed" in one decision) and
+bid_rules.json (the rules of the depth-3 tree and how often they agree with the network).
 
 Runs anywhere (numpy, torch only to read the policy, scikit-learn):
     python scripts/explain/probes.py --data runs/lab/.../decisions_3p.npz --run data/agents/3p \
@@ -35,19 +38,11 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+from rotten_rl.explain.groups import group_slices  # noqa: E402
+from rotten_rl.explain.rules import tree_to_rules  # noqa: E402
 from rotten_rl.tournament_report import policy_file  # noqa: E402
 
 BID_OFFSET = 52
-# The observation (rotten_rl/jax_engine/game.py, observation): (name, size), in order.
-GROUPS = [("tamaño de mano", 7), ("número de ronda", 13), ("cartas que le quedan a cada uno", 7),
-          ("fase", 2), ("palo de triunfo", 5), ("palo de salida", 5), ("jugadores activos", 7),
-          ("quién reparte", 7), ("es el último en cantar", 1), ("cantos", 63),
-          ("bazas ganadas", 7), ("palos que se sabe que faltan", 28), ("puntajes", 7),
-          ("bazas que le faltan a cada uno", 7), ("cartas: mi mano, jugadas y triunfo", 520),
-          ("cartas de la baza en curso", 52), ("quién gana la baza", 7), ("cartas jugadas por palo", 4),
-          ("cartas vistas por palo", 52), ("jugadores que faltan en la baza", 7),
-          ("cantos de las dos rondas anteriores", 126), ("formato: rondas que quedan", 144),
-          ("regla de no repetir canto", 1)]
 CONCEPTS = [
     # (key, name, kind, which decisions)
     ("need", "bazas que le faltan (≤ -1, 0, 1, 2 o más)", "class", "card"),
@@ -112,6 +107,7 @@ def main():
     p.add_argument("--run", required=True, help="the network that played (run or data/agents/<n>p)")
     p.add_argument("--probe_rows", type=int, default=40000, help="decisions used by the probes (at most)")
     p.add_argument("--out", required=True)
+    p.add_argument("--agent_dir", default=None, help="write obs_mean.npz and bid_rules.json here")
     a = p.parse_args()
     d = np.load(a.data)
     params = load_policy(a.run)
@@ -170,22 +166,19 @@ def main():
               "todo) y cuántas veces cambia su opción preferida.", "",
               "| grupo | canto: distancia | canto: cambia | carta: distancia | carta: cambia |",
               "|---|---|---|---|---|"]
-    start, rows = 0, []
+    rows = []
     other = np.arange(len(x))                       # another decision of the same phase
     for ph in (0, 1):
         idx = np.flatnonzero(phase == ph)
         other[idx] = rng.permutation(idx)
-    for gname, gsize in GROUPS:
-        if start >= size:
-            break
+    for gname, start, end in group_slices(size):
         xo = x.copy()
-        xo[:, start:start + gsize] = x[other, start:start + gsize]
+        xo[:, start:end] = x[other, start:end]
         q = masked_softmax(forward(params, xo)[1], lg)
         tv = 0.5 * np.abs(q - base).sum(axis=1)
         changed = q.argmax(axis=1) != top
         rows.append((gname, *[f(m) for m in (phase == 0, phase == 1) for f in
                               (lambda m: tv[m].mean(), lambda m: changed[m].mean())]))
-        start += gsize
     for r in sorted(rows, key=lambda r: -(r[1] + r[3])):
         lines.append(f"| {r[0]} | {r[1]:.2f} | {100 * r[2]:.0f} % | {r[3]:.2f} | {100 * r[4]:.0f} % |"
                      .replace(".", ","))
@@ -229,10 +222,22 @@ def main():
         trees[depth] = t
         lines.append(f"| {depth} | {t.get_n_leaves()} | {100 * (pred == y[te]).mean():.0f} % | "
                      f"{100 * (np.abs(pred - y[te]) <= 1).mean():.0f} % |")
-    from sklearn.tree import export_text
-    lines += ["", "Reglas del árbol de profundidad 3 (canta lo de la hoja):", "", "```",
-              export_text(trees[3], feature_names=names, decimals=1)
-              .replace("class:", "canta").replace("<=", "≤").rstrip(), "```", ""]
+    t = trees[3].tree_
+    label = trees[3].classes_[t.value[:, 0, :].argmax(axis=1)]
+    rules = tree_to_rules(t.children_left, t.children_right, t.feature, t.threshold,
+                          [int(v) for v in label], names,
+                          binary={"ronda sin triunfo", "es el último en cantar"})
+    pred3 = trees[3].predict(X[te])
+    agree, within = float((pred3 == y[te]).mean()), float((np.abs(pred3 - y[te]) <= 1).mean())
+    lines += ["", "Reglas del árbol de profundidad 3:", ""] + [f"- {r}" for r in rules] + [""]
+    if a.agent_dir:
+        import json
+        means = {ph: obs[d["phase"] == i].mean(axis=0).astype(np.float32)
+                 for i, ph in enumerate(("bid", "card"))}
+        np.savez(os.path.join(a.agent_dir, "obs_mean.npz"), **means)
+        with open(os.path.join(a.agent_dir, "bid_rules.json"), "w") as f:
+            json.dump(dict(players=n, depth=3, agree=agree, within_one=within, rules=rules), f,
+                      ensure_ascii=False, indent=1)
     os.makedirs(os.path.dirname(os.path.expanduser(a.out)) or ".", exist_ok=True)
     with open(os.path.expanduser(a.out), "w") as f:
         f.write("\n".join(lines) + "\n")

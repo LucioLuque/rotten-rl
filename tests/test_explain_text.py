@@ -77,3 +77,10 @@ def test_hidden_cards_and_moments():
     assert m[1] == "  Ronda 3: Ana jugó A♦; A♥ rendía 0,8 más (cumple 70 % contra 50 %)."
     assert "ninguna" in describe_moments([])[0]
 
+
+def test_weights_line():
+    e = _explanation(weights=[dict(group="cantos", change=0.4, drop=0.3),
+                              dict(group="palo de triunfo", change=0.1, drop=0.05)])
+    assert describe(e)[-1] == ("Lo que más pesó para la red (cuánto cambia su elección sin ese dato): "
+                               "cantos (40 %); palo de triunfo (10 %).")
+

@@ -32,6 +32,7 @@ Controls:
     E                           -> with --explain: why the last rival played that, or in your turn
                                    what the network would do and why (E again or a click closes it)
     M                           -> with --explain: the critical moments of your decisions this match
+    T                           -> with --explain: how the network bids, as rules
     V                           -> show/hide rival hands (without --profile)
     R                           -> new match, with the next deal
     ESC                         -> quit
@@ -162,6 +163,7 @@ class PodridaApp:
         except (ModuleNotFoundError, RuntimeError) as exc:      # no JAX, or a CPU it cannot run on
             raise SystemExit(f"--explain necesita JAX: pip install jax ({exc})") from exc
         from rotten_rl.explain.critic import load_value
+        self.bid_rules = None
         source = rival
         try:
             params = load_params(rival)
@@ -172,8 +174,10 @@ class PodridaApp:
             value = load_value(source.split("@")[0])
         except Exception:
             value = None
+        from rotten_rl.explain.live import load_agent_files
+        obs_mean, self.bid_rules = load_agent_files(os.path.join(AGENTS_DIR, f"{args.players}p"))
         self.renderer.splash("Preparando las explicaciones: la primera vez compila…")
-        explainer = Explainer(params, self.pyspiel_game, value_params=value)
+        explainer = Explainer(params, self.pyspiel_game, value_params=value, obs_mean=obs_mean)
         explainer.warm_up(rng)
         return explainer
 
@@ -197,6 +201,19 @@ class PodridaApp:
             self.panel = ["Por qué jugó eso:"] + describe(e, self.names(), hide_cards=same_round)
         else:
             self.message = "Todavía no hay una jugada para explicar"
+
+    def show_rules(self) -> None:
+        """R: how the network bids, as the rules of a small tree that imitates it."""
+        if self.panel:
+            self.panel = None
+            return
+        r = self.bid_rules
+        if not r:
+            self.message = "No hay reglas del canto para esta cantidad de jugadores"
+            return
+        self.panel = ([f"Cómo canta la red, en reglas ({r['players']} jugadores)"] + r["rules"]
+                      + [f"Aciertan el canto exacto de la red el {round(100 * r['agree'])} % de las veces "
+                         f"y quedan a 1 o menos el {round(100 * r['within_one'])} %."])
 
     def show_moments(self) -> None:
         """M: the critical moments of my decisions in this match."""
@@ -316,6 +333,8 @@ class PodridaApp:
                 self.toggle_explanation()
             elif event.key == pygame.K_m and self.explainer is not None and self.spots is None:
                 self.show_moments()
+            elif event.key == pygame.K_t and self.explainer is not None:
+                self.show_rules()
             elif event.key == pygame.K_r:
                 self.new_match()
                 self.message = "Partida nueva. " + self.message
