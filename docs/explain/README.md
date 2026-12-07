@@ -12,6 +12,8 @@ decide al verlo andando (`docs/plan.md`, etapa I; bibliografía en `docs/bibliog
 | `rotten_rl/explain/text.py` | `describe(e, names)`: la explicación en castellano, con plantillas fijas (sin modelo de lenguaje); `hide_cards` para no nombrar las cartas que un rival todavía tiene; `describe_moments`. Sin JAX |
 | `rotten_rl/explain/live.py` | `Explainer`: explicaciones desde un historial de pyspiel (rearma la partida en JAX con `search/agent.jax_match`) y los **momentos críticos** de una lista de decisiones (donde la opción elegida perdió más contra la mejor, si supera 2 errores estándar y medio punto) |
 | `scripts/play.py --explain` | **E**: por qué el último rival jugó eso (sin nombrar sus otras cartas mientras dura la ronda), o en tu turno qué haría la red y por qué. **M**: los momentos críticos de tus decisiones en la partida. E o un clic cierra el panel; los rivales esperan mientras está abierto |
+| `scripts/explain/collect.py` | En el lab: la red juega partidas contra sí misma y guarda, de cada decisión, la observación y lo que era cierto (también lo oculto y cómo terminó la ronda) |
+| `scripts/explain/probes.py` | En cualquier compu (numpy, scikit-learn): **sondas** (nivel 3: qué conceptos se leen de las capas de la red, contra la observación y una red al azar), **qué mira** (nivel 4: cuánto cambia la decisión al borrar cada grupo de la observación) y **el canto en reglas** (un árbol que imita a la red) |
 | `scripts/explain/demo.py` | La red juega una partida entera y escribe explicaciones de algunas decisiones en markdown |
 | `tests/test_explain_*.py` | Cálculo (opciones legales, valores de PIMC, otra elección), `Explainer` sobre partidas de pyspiel y texto (este, sin JAX) |
 
