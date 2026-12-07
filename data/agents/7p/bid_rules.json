@@ -1,0 +1,12 @@
+{
+ "players": 7,
+ "depth": 3,
+ "agree": 0.7259786476868327,
+ "within_one": 0.9811896288764617,
+ "rules": [
+  "Si triunfos: 1 o menos, triunfos Q, K o A: 0: canta 0.",
+  "Si triunfos: 1 o menos, triunfos Q, K o A: 1 o más: canta 1.",
+  "Si triunfos: 2: canta 1.",
+  "Si triunfos: 3 o más: canta 2."
+ ]
+}

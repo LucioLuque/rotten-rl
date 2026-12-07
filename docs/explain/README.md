@@ -11,7 +11,7 @@ decide al verlo andando (`docs/plan.md`, etapa I; bibliografía en `docs/bibliog
 | `rotten_rl/explain/core.py` | `explain(params, state, key, ...)`: por cada opción legal, lo que dice la red (probabilidad) y lo simulado con la misma red (repartos que respetan lo sabido, pesados como en PIMC; el resto de la ronda jugado por la red): puntos sobre el promedio de los rivales, puntos propios y probabilidad de cumplir. Además, la opción elegida contra la mejor otra (diferencia y error) y lo que más la decidió de las manos ocultas: que un rival tenga una carta, o que un rival (o alguno) tenga un palo de cierto valor para arriba; uno por palo. Devuelve un `dict` de Python. Con PIMC, los valores son los de PIMC (mismo cálculo; test) |
 | `rotten_rl/explain/text.py` | `describe(e, names)`: la explicación en castellano, con plantillas fijas (sin modelo de lenguaje); `hide_cards` para no nombrar las cartas que un rival todavía tiene; `describe_moments`. Sin JAX |
 | `rotten_rl/explain/live.py` | `Explainer`: explicaciones desde un historial de pyspiel (rearma la partida en JAX con `search/agent.jax_match`) y los **momentos críticos** de una lista de decisiones (donde la opción elegida perdió más contra la mejor, si supera 2 errores estándar y medio punto) |
-| `scripts/play.py --explain` | **E**: por qué el último rival jugó eso (sin nombrar sus otras cartas mientras dura la ronda), o en tu turno qué haría la red y por qué. **M**: los momentos críticos de tus decisiones en la partida. E o un clic cierra el panel; los rivales esperan mientras está abierto |
+| `scripts/play.py --explain` | **E**: por qué el último rival jugó eso (sin nombrar sus otras cartas mientras dura la ronda), o en tu turno qué haría la red y por qué; incluye qué pesó. **M**: los momentos críticos de tus decisiones en la partida. **T**: cómo canta la red, en reglas. E o un clic cierra el panel; los rivales esperan mientras está abierto |
 | `scripts/explain/collect.py` | En el lab: la red juega partidas contra sí misma y guarda, de cada decisión, la observación y lo que era cierto (también lo oculto y cómo terminó la ronda) |
 | `scripts/explain/probes.py` | En cualquier compu (numpy, scikit-learn): **sondas** (nivel 3: qué conceptos se leen de las capas de la red, contra la observación y una red al azar), **qué mira** (nivel 4: cuánto cambia la decisión al borrar cada grupo de la observación) y **el canto en reglas** (un árbol que imita a la red) |
 | `scripts/explain/demo.py` | La red juega una partida entera y escribe explicaciones de algunas decisiones en markdown |
@@ -127,12 +127,34 @@ Las reglas de profundidad 3, en palabras:
 Una regla de 8 casos acierta el canto exacto de la red la mitad de las veces (3 jugadores) o tres de cada
 cuatro (7), y casi siempre queda a 1 o menos. El resto depende de detalles que el árbol no ve.
 
+## En `play.py`: qué pesó en esta jugada y el canto en reglas (7/12)
+
+- **Qué pesó en cada decisión** (nivel 4 por decisión, `core.weights`): cada grupo de la observación se
+  reemplaza por su valor medio (`data/agents/<n>p/obs_mean.npz`, la observación media de cantos y de
+  cartas) y se mide cuánto cambia la elección de la red; se muestran los 3 que más la cambian (5 % o
+  más). Ejemplo (`runs/lab/labo-s004-14/explain/demo_3p_weights.md`): con lo cantado ya cumplido, la red
+  juega el 3♥ y no el A♥, y lo que más pesa son las bazas que le faltan a cada uno.
+- **El canto en reglas, tecla T** (`data/agents/<n>p/bid_rules.json`, de `probes.py --agent_dir`; el
+  texto lo arma `rules.py` desde el árbol). Cuánto aciertan las reglas de 8 casos (profundidad 3):
+
+| jugadores | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|
+| canto exacto de la red | 44 % | 55 % | 62 % | 63 % | 66 % | 73 % |
+| a 1 o menos | 76 % | 90 % | 95 % | 95 % | 96 % | 98 % |
+
+  La regla de fondo es la misma en todas: **cantar según los triunfos** (con 3 y 4 jugadores, uno por
+  triunfo; con 5 a 7, menos: 1 con uno o dos, 2 con tres o más); con 2 jugadores canta más alto (3 con 4
+  cartas o más y algún triunfo). Con 5 y 6, el último en cantar en la ronda de 1 carta canta 1 aunque no
+  tenga triunfo: es la regla de que la suma no puede dar justo las cartas repartidas.
+- `obs_mean.npz` y `bid_rules.json` son chicos y van en git; las redes (`checkpoints/`, `value.npz`), no.
+
 ## Niveles (del plan)
 
 1. Lo que dice la red: hecho (probabilidad de cada opción y el valor de su crítico, `critic.py`).
 2. Consecuencias simuladas con la red: hecho.
 3. Sondas sobre la red: hecho el 7/12 (arriba).
-4. Qué datos de la entrada pesaron: hecho el 7/12, en general (mezclando cada grupo); falta por decisión.
+4. Qué datos de la entrada pesaron: hecho el 7/12, en general (mezclando cada grupo) y por decisión
+   (con la observación media).
 
 ## Límites que ya se ven
 
@@ -146,5 +168,5 @@ cuatro (7), y casi siempre queda a 1 o menos. El resto depende de detalles que e
 1. Probarlo jugando (`play.py --explain`, en una compu con AVX2 y pygame).
 2. Hecho el 6/12: estabilidad y calibración medidas; con `--pimc`, la explicación usa las partículas de
    PIMC; el crítico de la red.
-3. Hecho el 7/12: niveles 3 y 4 y el canto en un árbol (arriba). Falta: el nivel 4 por decisión (qué
-   pesó en esta jugada) y las reglas del canto en `play.py`.
+3. Hecho el 7/12: niveles 3 y 4 (en general y por decisión) y el canto en reglas, en `play.py` (T).
+4. Probarlo jugando (pendiente de Lucio). Con eso, la etapa I queda completa.

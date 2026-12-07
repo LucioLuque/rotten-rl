@@ -1,0 +1,13 @@
+{
+ "players": 2,
+ "depth": 3,
+ "agree": 0.4374453193350831,
+ "within_one": 0.7550306211723534,
+ "rules": [
+  "Si cartas en la mano: 1 o menos: canta 1.",
+  "Si cartas en la mano: 2 o más, triunfos: 0, suma de lo cantado: 1 o menos: canta 0.",
+  "Si cartas en la mano: 2 o más, triunfos: 0, suma de lo cantado: 2 o más: canta 1.",
+  "Si cartas en la mano: entre 2 y 3, triunfos: 1 o más: canta 2.",
+  "Si cartas en la mano: 4 o más, triunfos: 1 o más: canta 3."
+ ]
+}

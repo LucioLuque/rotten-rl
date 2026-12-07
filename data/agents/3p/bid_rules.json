@@ -1,0 +1,15 @@
+{
+ "players": 3,
+ "depth": 3,
+ "agree": 0.548586914440573,
+ "within_one": 0.9032133178474642,
+ "rules": [
+  "Si triunfos: 0, ronda con triunfo: canta 0.",
+  "Si triunfos: 0, ronda sin triunfo, no es el último en cantar: canta 0.",
+  "Si triunfos: 0, ronda sin triunfo, es el último en cantar: canta 1.",
+  "Si triunfos: 1, ases fuera del triunfo: 0: canta 1.",
+  "Si triunfos: 1, ases fuera del triunfo: 1 o más: canta 2.",
+  "Si triunfos: 2: canta 2.",
+  "Si triunfos: 3 o más: canta 3."
+ ]
+}

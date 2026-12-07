@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 7/12/2026 17:30.
+Actualizado: 7/12/2026 19:30.
 
 ## Dónde estamos
 
@@ -58,7 +58,8 @@ desde el servidor (las redes no están en git: `checkpoints/` y `value.npz` se i
 - `python scripts/play.py --players 3 --pimc`: los rivales juegan con PIMC. Ver que compile (hasta un
   minuto al empezar) y que cada jugada de un rival tarde lo esperado (1 a 4 s sin GPU).
 - `python scripts/play.py --players 3 --explain`: tecla **E** (por qué jugó eso el último rival, o en mi
-  turno qué haría la red) y **M** (mis momentos críticos). Ver si se entienden y si sirven.
+  turno qué haría la red), **M** (mis momentos críticos) y **T** (cómo canta la red, en reglas). Ver si
+  se entienden y si sirven.
 - Las dos juntas (`--pimc --explain`) y con 7 jugadores.
 - Juntar partidas mías con `--profile` (para la etapa H).
 
@@ -68,8 +69,9 @@ desde el servidor (las redes no están en git: `checkpoints/` y `value.npz` se i
    `play.py --explain`), medidas (calibradas; el motivo, lo menos firme), el crítico de la red, y el 7/12
    los niveles 3 y 4 y el canto en reglas: la red calcula su fuerza en triunfos y si va a cumplir, no se
    arma idea propia de las manos ajenas, no mira el puntaje de la partida, y un árbol de 8 casos imita su
-   canto (55 % exacto y 90 % a 1 o menos con 3 jugadores; 73 % y 98 % con 7). Sigue: el nivel 4 por
-   decisión y las reglas del canto en `play.py`.
+   canto (55 % exacto y 90 % a 1 o menos con 3 jugadores; 73 % y 98 % con 7). También en `play.py`:
+   qué pesó en cada decisión y el canto en reglas (T), para 2 a 7 jugadores. **Falta solo probarlo
+   jugando** (abajo); con eso la I queda completa.
 2. Mis pruebas (arriba).
 3. Después: H (estilo de cada rival) y la idea de entrenar con la búsqueda (como AlphaZe**). Ver
    `docs/plan.md`.

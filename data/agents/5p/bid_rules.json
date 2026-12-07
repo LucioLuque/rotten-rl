@@ -1,0 +1,14 @@
+{
+ "players": 5,
+ "depth": 3,
+ "agree": 0.6332541567695962,
+ "within_one": 0.9543942992874109,
+ "rules": [
+  "Si triunfos: 0, ya cantaron: 3 o menos: canta 0.",
+  "Si triunfos: 0, palo más largo: 1 o menos, ya cantaron: 4 o más: canta 1.",
+  "Si triunfos: 0, palo más largo: 2 o más, ya cantaron: 4 o más: canta 0.",
+  "Si triunfos: 1: canta 1.",
+  "Si triunfos: 2: canta 1.",
+  "Si triunfos: 3 o más: canta 2."
+ ]
+}
