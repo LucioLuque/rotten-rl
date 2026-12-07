@@ -120,6 +120,12 @@ la observación con datos derivados y orden de la ronda no aportó (`docs/observ
 - Siguiente: la etapa I. Decidido el 6/12: la I va antes que la H (la H necesita partidas de personas y
   redes con estilos; mientras tanto, juntar mis partidas con `play.py --profile`).
 
+**I. Explicabilidad**: hecha el 6 y 7/12 (`docs/explain/README.md`), salvo probarla jugando (pendiente
+mío).
+
+**H. Estilo de cada rival**: empieza el 7/12 (`docs/styles/README.md`) con estilos de canto en el motor
+JAX y una primera medición: cuánto ganaría PIMC si conociera el estilo de los rivales (`queue53`).
+
 ## Plan desde el 9/11/2026: de ganar rondas a ganar partidas
 
 Con la receta nueva de PPO en JAX, 2, 3 y 7 jugadores se acercan a la meseta con el reward por

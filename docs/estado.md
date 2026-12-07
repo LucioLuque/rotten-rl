@@ -4,13 +4,12 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 7/12/2026 19:30.
+Actualizado: 7/12/2026 19:50.
 
 ## Dónde estamos
 
-- **Etapa I del plan: explicabilidad**, desde el 6/12. La G (búsqueda al jugar, PIMC) terminó el 6/12
-  (`docs/search/README.md`); las etapas A a G, en `docs/plan.md` ("Avance por etapa"). La I va antes que
-  la H (decidido el 6/12).
+- **Etapa H del plan: estilo de cada rival**, desde el 7/12 (`docs/styles/README.md`). La I
+  (explicabilidad) está hecha salvo mi prueba jugando; la G terminó el 6/12. Las etapas, en `docs/plan.md`.
 - **Diseño de la I** (`docs/plan.md`): sirve sin PIMC (explica la red sola) y usa PIMC si está; si lo
   complementa o lo reemplaza, se decide al verlo andando.
 
@@ -46,7 +45,12 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Qué corre
 
-- **Nada.** `queue52` terminó el 6/12 a las 01:30 (reporte: `docs/reportes/2026-12-05.md`). VPN apagada.
+- **`queue53` en la -14 desde las 19:45 del 7/12** (`docs/styles/queue53.txt`): ¿cuánto gana PIMC si
+  conoce el estilo de canto de los rivales? Rivales con estilo +4 (cantan ~35 % más) o −6 (~30 % menos),
+  PIMC suponiendo la red o sabiéndolo: `h3up`, `h3upo`, `h3dn`, `h3dno` (3 jugadores, 256 partidas,
+  ~1 h 20 min cada una) y `h7up`, `h7upo` (7, 128 partidas, ~2 h 15 min). Corre desde
+  `~/scratch/rr-sync` (copia del código por `rsync`: la -14 no tiene internet). Vigilante y respaldo
+  activos; VPN prendida.
 
 ## Pendiente de mí (Lucio)
 
@@ -65,15 +69,17 @@ desde el servidor (las redes no están en git: `checkpoints/` y `value.npz` se i
 
 ## Próximos pasos
 
-1. **Etapa I** (`docs/explain/README.md`). Hecho: explicaciones por decisión (`rotten_rl/explain/`,
+1. **Etapa H** (`docs/styles/README.md`): según `queue53`, inferir el estilo de cada rival durante la
+   partida (con sus cantos, acumulado en la partida) o descartarlo.
+2. **Etapa I** (`docs/explain/README.md`). Hecho: explicaciones por decisión (`rotten_rl/explain/`,
    `play.py --explain`), medidas (calibradas; el motivo, lo menos firme), el crítico de la red, y el 7/12
    los niveles 3 y 4 y el canto en reglas: la red calcula su fuerza en triunfos y si va a cumplir, no se
    arma idea propia de las manos ajenas, no mira el puntaje de la partida, y un árbol de 8 casos imita su
    canto (55 % exacto y 90 % a 1 o menos con 3 jugadores; 73 % y 98 % con 7). También en `play.py`:
    qué pesó en cada decisión y el canto en reglas (T), para 2 a 7 jugadores. **Falta solo probarlo
    jugando** (abajo); con eso la I queda completa.
-2. Mis pruebas (arriba).
-3. Después: H (estilo de cada rival) y la idea de entrenar con la búsqueda (como AlphaZe**). Ver
+3. Mis pruebas (arriba).
+4. Después: H (estilo de cada rival) y la idea de entrenar con la búsqueda (como AlphaZe**). Ver
    `docs/plan.md`.
 
 ## Cómo retomar
