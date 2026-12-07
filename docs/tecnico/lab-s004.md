@@ -333,3 +333,7 @@ convierte a TensorBoard en `/srv/datos2/PodridaRL-tb/<máquina>/<corrida>/` (sol
 `podrida-tensorboard` (servicio que arranca con el servidor) los sirve en
 **http://100.99.95.28:6006**, solo por Tailscale. Hay `train/*` (KL, recortes, entropía, varianza
 explicada, pérdidas, tasa, partidas/s) y `eval_<rival>/*` (win rate, diferencia, cantos exactos).
+
+- **7/12/2026: la -14 no llegaba a GitHub** después del reinicio (`git pull` se colgaba; el resto de la
+  red andaba). Si pasa, copiar los archivos con `scp` desde el servidor y poner un `timeout` al `git pull`
+  en los scripts que lo usan (`relaunch_queue.sh`).
