@@ -35,7 +35,7 @@ from rotten_rl.jax_engine import game as jg  # noqa: E402
 from rotten_rl.jax_engine.ppo import from_torch_state_dict, match_length  # noqa: E402
 from rotten_rl.search import particles as pf  # noqa: E402
 from rotten_rl.search import pimc  # noqa: E402
-from rotten_rl.search.policy import greedy_action  # noqa: E402
+from rotten_rl.search.policy import greedy_action, styled  # noqa: E402
 from rotten_rl.search.rollout import action_outcome  # noqa: E402
 from rotten_rl.tournament_report import policy_file  # noqa: E402
 
@@ -84,7 +84,7 @@ def analyze(params, n, matches, samples, key, formats=False):
 
 def play(params, n, matches, samples, key, phase="all", infer="none", z=None, margin=0.0,
          temperature=1.0, formats=False, sampler="rejection", num_particles=0,
-         sample_rollouts=False):
+         sample_rollouts=False, rival_tilt=0.0, oracle=False):
     """PIMC in seat `seat`, the agent elsewhere, against the agent everywhere, on the same deals.
     Returns (float[n, B]: (PIMC's match points over the rivals' mean) - (the agent's, same seat),
     float[n, B]: share of PIMC's decisions that differ from the network's, and float[2, n, B]: the
@@ -93,8 +93,18 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
     infer: how the sampled deals are weighted (pimc.sample_values). z: None = plain PIMC (its best
     action); a number = pimc.decide (the network's action unless PIMC's gain passes z SEs + margin).
     num_particles > 0: the seat follows each round with a particle filter (particles.py) and PIMC
-    simulates its particles next to the `samples` fresh deals."""
+    simulates its particles next to the `samples` fresh deals.
+    rival_tilt: every seat but the one measured plays with its bids shifted by this (policy.Styled;
+    stage H): the real rivals, for PIMC and for the network alone. oracle: PIMC knows it (its
+    likelihoods and rollouts use the rivals' style); otherwise it assumes they play like the network."""
     T = match_length(n, formats)
+
+    def world(seat):
+        """The params everyone really plays with: the rivals with their style, the seat without."""
+        return styled(params, jnp.where(jnp.arange(n) == seat, 0.0, rival_tilt))
+
+    def model(seat):
+        return world(seat) if oracle else params
 
     def round_points(state, new, seat):
         """float[MAX_ROUNDS]: the seat's points of the round that `state` -> `new` closed (+1 so
@@ -109,9 +119,9 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
 
     use_particles = num_particles > 0
 
-    def pimc_act(state, k, parts):
+    def pimc_act(params, state, k, parts):
         """(action, effective number of deals of the check, share of impossible deals; NaN for
-        plain PIMC)."""
+        plain PIMC). `params`: PIMC's model of the players."""
         if z is None:
             nan = jnp.float32(jnp.nan)
             return (pimc.pimc_action(params, state, k, samples, sample_rollouts, infer=infer,
@@ -125,17 +135,17 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
     def outcome(state, a, seat, k):
         """With the real hands: `a`, then the network to the end of the round. Returns the seat's
         (round points over the rivals' mean, whether it made its bid)."""
-        r, end = action_outcome(params, state, a, k)
+        r, end = action_outcome(world(seat), state, a, k)
         return r[seat] * POINTS, end.scores[seat] - state.scores[seat] >= 10
 
     def run_pimc(k_deal, k_run, seat):
         def one_step(carry, k):
             state, parts = carry
-            a = greedy(params, state)
+            a = greedy(world(seat), state)
             mine = {"all": True, "play": state.phase == jg.PLAYING,
                     "bid": state.phase == jg.BIDDING}[phase]
             use = (state.current == seat) & mine & ~jg.is_terminal(state)
-            pa, ess, imp = pimc_act(state, k, parts)
+            pa, ess, imp = pimc_act(model(seat), state, k, parts)
             b = jnp.where(use, pa, a)
             ch = use & (b != a)
             # Each change, judged with the real hands (the rest of the round by the network).
@@ -151,7 +161,7 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
             rec["bid_changed"] = (ch & (state.phase == jg.BIDDING)
                                   & (jnp.arange(jg.MAX_ROUNDS) == state.round_ptr))
             if use_particles:
-                parts = pf.track(params, parts, state, b, new, seat, jax.random.fold_in(k, 11),
+                parts = pf.track(model(seat), parts, state, b, new, seat, jax.random.fold_in(k, 11),
                                  temperature)
             return (new, parts), (r[seat], use, ess, imp, rec)
         s = new_match(k_deal, n, formats)
@@ -166,7 +176,7 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
 
     def run_net(k_deal, seat):
         def one_step(state, _):
-            new, r = jg.step(state, greedy(params, state))
+            new, r = jg.step(state, greedy(world(seat), state))
             return new, (r[seat], round_points(state, new, seat))
         s = new_match(k_deal, n, formats)
         end, (r, rp) = jax.lax.scan(one_step, s, None, length=T)
@@ -391,6 +401,11 @@ def main():
     p.add_argument("--particles", type=int, default=0,
                    help="play/time mode: follow each round with a particle filter of this many "
                         "particles and simulate them next to the --samples fresh deals (0 = off)")
+    p.add_argument("--rival_tilt", type=float, default=0.0,
+                   help="play mode, stage H: the rivals bid with this style (policy.Styled: tilt x bid "
+                        "added to their bid logits; +4 bids ~35 %% more, -6 ~30 %% less)")
+    p.add_argument("--oracle", action="store_true",
+                   help="play mode: PIMC knows the rivals' style (otherwise it assumes the network)")
     p.add_argument("--sample_rollouts", action="store_true",
                    help="in PIMC's simulations every player samples from the network's softmax "
                         "instead of playing its most probable action")
@@ -418,10 +433,14 @@ def main():
     else:
         diff, changed, wins, recs = play(params, a.players, a.matches, a.samples, key, a.phase,
                                          infer, a.z, a.margin / POINTS, a.temperature, a.formats,
-                                         a.sampler, a.particles, a.sample_rollouts)
+                                         a.sampler, a.particles, a.sample_rollouts, a.rival_tilt,
+                                         a.oracle)
         text = report_play(diff, name, a.players, a.matches, a.samples, a.phase, infer, a.z,
                            a.margin / POINTS, changed, wins, recs, a.sampler, a.particles,
                            a.sample_rollouts)
+        if a.rival_tilt:
+            text = text.replace("\n", f" — rivales con estilo {a.rival_tilt:+g} en el canto"
+                                + (" (PIMC lo conoce)" if a.oracle else " (PIMC no lo sabe)") + "\n", 1)
     text += f"\n({time.perf_counter() - t0:.0f} s)\n"
     print(text)
     if a.out:
