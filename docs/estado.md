@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 7/12/2026 19:50.
+Actualizado: 8/12/2026 06:45.
 
 ## Dónde estamos
 
@@ -45,12 +45,7 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Qué corre
 
-- **`queue53` en la -14 desde las 19:45 del 7/12** (`docs/styles/queue53.txt`): ¿cuánto gana PIMC si
-  conoce el estilo de canto de los rivales? Rivales con estilo +4 (cantan ~35 % más) o −6 (~30 % menos),
-  PIMC suponiendo la red o sabiéndolo: `h3up`, `h3upo`, `h3dn`, `h3dno` (3 jugadores, 256 partidas,
-  ~1 h 20 min cada una) y `h7up`, `h7upo` (7, 128 partidas, ~2 h 15 min). Corre desde
-  `~/scratch/rr-sync` (copia del código por `rsync`: la -14 no tiene internet). Vigilante y respaldo
-  activos; VPN prendida.
+- **Nada.** `queue53` terminó el 8/12 a las 06:35 (reporte: `docs/reportes/2026-12-07.md`). VPN apagada.
 
 ## Pendiente de mí (Lucio)
 
@@ -69,8 +64,11 @@ desde el servidor (las redes no están en git: `checkpoints/` y `value.npz` se i
 
 ## Próximos pasos
 
-1. **Etapa H** (`docs/styles/README.md`): según `queue53`, inferir el estilo de cada rival durante la
-   partida (con sus cantos, acumulado en la partida) o descartarlo.
+1. **Etapa H** (`docs/styles/README.md`). Con 3 jugadores, conocer el estilo de canto de los rivales
+   duplica lo que gana PIMC (+3,2 → +6,2 con arriesgados; +3,0 → +6,8 con conservadores), y la
+   inferencia durante la partida (`--infer_style`) recupera dos tercios (+5,1). Con 7, conocerlo no
+   ayuda. Sigue: inferencia con conservadores y con 7, rivales como la red (control), mesas mezcladas, y
+   llevarlo a `play.py`.
 2. **Etapa I** (`docs/explain/README.md`). Hecho: explicaciones por decisión (`rotten_rl/explain/`,
    `play.py --explain`), medidas (calibradas; el motivo, lo menos firme), el crítico de la red, y el 7/12
    los niveles 3 y 4 y el canto en reglas: la red calcula su fuerza en triunfos y si va a cumplir, no se

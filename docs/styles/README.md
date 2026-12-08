@@ -33,7 +33,14 @@ paréntesis):
 | arriesgados (+4) | +3,18 ± 0,51, 40,6 % (33,6 %) | **+6,16 ± 0,66, 43,2 %** |
 | conservadores (−6) | +3,02 ± 0,53, 43,9 % (40,5 %) | **+6,79 ± 0,71, 47,1 %** |
 
-**Conocer el estilo duplica lo que gana PIMC.** Vale la pena inferirlo.
+**Con 3 jugadores, conocer el estilo duplica lo que gana PIMC.** Con 7 no (128 partidas):
+
+| 7 jugadores, rivales arriesgados (+4) | PIMC no lo sabe | PIMC lo conoce |
+|---|---|---|
+| puntos, win rate (red sola 16,1 %) | +1,82 ± 0,34, 18,4 % | +1,95 ± 0,37, 17,0 % |
+
+Posibles razones, sin verificar: con 7 el estilo cambia menos cantos (13 % contra 30 %), y la receta de 7
+lee los cantos con temperatura 4, así que ya les da poco peso.
 
 ## Segundo paso: inferir el estilo durante la partida (8/12)
 
@@ -43,6 +50,21 @@ cada rival: cada uno de sus cantos da la probabilidad exacta de cada estilo, P(c
 que se acumula en toda la partida. PIMC juega con el estilo medio de cada rival. En una prueba chica (16
 partidas) el estilo estimado al final fue +3,76 ± 0,32 con rivales +4 y −5,67 ± 0,48 con −6.
 
-Pasos siguientes, si vale: inferir el estilo de cada rival con sus cantos (la misma cuenta del filtro de
+Con 3 jugadores y rivales arriesgados (`h3upi`, mismos repartos que `h3up` y `h3upo`):
+
+| PIMC | puntos por partida | win rate (red sola 33,6 %) |
+|---|---|---|
+| no lo sabe | +3,18 ± 0,51 | 40,6 % |
+| **lo infiere** | **+5,12 ± 0,64** | **42,6 %** |
+| lo conoce | +6,16 ± 0,66 | 43,2 % |
+
+**La inferencia recupera dos tercios de lo que vale conocer el estilo** (+1,9 de +3,0), y al final de
+cada partida estima +3,72 ± 0,32 (real +4).
+
+Pasos siguientes: inferencia con rivales conservadores (`h3dni`) y con 7 jugadores; rivales que juegan
+como la red (que inferir no empeore nada); rivales de estilos distintos en la misma mesa; y después
+llevarlo a `play.py` y probarlo contra perfiles y personas.
+
+Ideas anteriores: inferir el estilo de cada rival con sus cantos (la misma cuenta del filtro de
 partículas, acumulada en toda la partida), probarlo contra estos rivales y después contra perfiles y
 personas.
