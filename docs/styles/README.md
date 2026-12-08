@@ -25,6 +25,24 @@ o sabiéndolo (`analyze_decisions.py --rival_tilt X [--oracle]`). Mismos reparto
 diferencia entre las dos corridas es lo que vale conocer el estilo. Si es chica, la inferencia no vale
 la pena.
 
+Resultados con 3 jugadores (256 partidas, mismos repartos; win rate de PIMC, la red sola entre
+paréntesis):
+
+| rivales | PIMC no lo sabe | PIMC lo conoce |
+|---|---|---|
+| arriesgados (+4) | +3,18 ± 0,51, 40,6 % (33,6 %) | **+6,16 ± 0,66, 43,2 %** |
+| conservadores (−6) | +3,02 ± 0,53, 43,9 % (40,5 %) | **+6,79 ± 0,71, 47,1 %** |
+
+**Conocer el estilo duplica lo que gana PIMC.** Vale la pena inferirlo.
+
+## Segundo paso: inferir el estilo durante la partida (8/12)
+
+`analyze_decisions.py --infer_style`: cinco estilos posibles (−6, −3, 0, +2, +4) con la misma
+probabilidad al empezar. Al cerrar cada ronda se jugaron todas las cartas, así que se conoce la mano de
+cada rival: cada uno de sus cantos da la probabilidad exacta de cada estilo, P(canto | esa mano, estilo),
+que se acumula en toda la partida. PIMC juega con el estilo medio de cada rival. En una prueba chica (16
+partidas) el estilo estimado al final fue +3,76 ± 0,32 con rivales +4 y −5,67 ± 0,48 con −6.
+
 Pasos siguientes, si vale: inferir el estilo de cada rival con sus cantos (la misma cuenta del filtro de
 partículas, acumulada en toda la partida), probarlo contra estos rivales y después contra perfiles y
 personas.
