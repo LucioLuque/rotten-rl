@@ -87,7 +87,8 @@ def analyze(params, n, matches, samples, key, formats=False):
 
 def play(params, n, matches, samples, key, phase="all", infer="none", z=None, margin=0.0,
          temperature=1.0, formats=False, sampler="rejection", num_particles=0,
-         sample_rollouts=False, rival_tilt=0.0, oracle=False, infer_style=False):
+         sample_rollouts=False, rival_tilt=0.0, oracle=False, infer_style=False,
+         rival_tilts=None):
     """PIMC in seat `seat`, the agent elsewhere, against the agent everywhere, on the same deals.
     Returns (float[n, B]: (PIMC's match points over the rivals' mean) - (the agent's, same seat),
     float[n, B]: share of PIMC's decisions that differ from the network's, and float[2, n, B]: the
@@ -107,7 +108,12 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
     T = match_length(n, formats)
 
     def world(seat):
-        """The params everyone really plays with: the rivals with their style, the seat without."""
+        """The params everyone really plays with: the rivals with their style, the seat without.
+        With `rival_tilts` (n - 1 values), each rival has its own: the k-th seat after the measured one
+        plays with rival_tilts[k - 1]."""
+        if rival_tilts is not None:
+            per_rel = jnp.asarray([0.0] + list(rival_tilts), jnp.float32)
+            return styled(params, per_rel[(jnp.arange(n) - seat) % n])
         return styled(params, jnp.where(jnp.arange(n) == seat, 0.0, rival_tilt))
 
     def model(seat):
@@ -203,9 +209,10 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
             one_step, (s, parts, zeros, zeros), jax.random.split(k_run, T))
         nu = jnp.maximum(used.sum(), 1)
         mean = (jax.nn.softmax(slp, axis=1) * grid[None, :]).sum(axis=1)
-        est = jnp.where(jnp.arange(n) == seat, 0.0, mean).sum() / (n - 1)    # rivals' mean tilt at the end
-        stats = jnp.stack([rec["changed"].sum() / nu, jnp.where(used, ess, 0.0).sum() / nu,
-                           jnp.where(used, imp, 0.0).sum() / nu, est])
+        est = mean[(seat + jnp.arange(1, n)) % n]           # each rival's tilt at the end, by position
+        stats = jnp.concatenate([jnp.stack([rec["changed"].sum() / nu,
+                                            jnp.where(used, ess, 0.0).sum() / nu,
+                                            jnp.where(used, imp, 0.0).sum() / nu]), est])
         return r.sum() * POINTS, stats, win(end, seat), rec
 
     def run_net(k_deal, seat):
@@ -438,6 +445,9 @@ def main():
     p.add_argument("--rival_tilt", type=float, default=0.0,
                    help="play mode, stage H: the rivals bid with this style (policy.Styled: tilt x bid "
                         "added to their bid logits; +4 bids ~35 %% more, -6 ~30 %% less)")
+    p.add_argument("--rival_tilts", type=lambda x: [float(v) for v in x.split(",")], default=None,
+                   help="play mode: one style per rival (n - 1 values, comma-separated; the k-th seat "
+                        "after the measured one gets the k-th), e.g. 4,-6")
     p.add_argument("--oracle", action="store_true",
                    help="play mode: PIMC knows the rivals' style (otherwise it assumes the network)")
     p.add_argument("--infer_style", action="store_true",
@@ -470,18 +480,25 @@ def main():
         diff, changed, wins, recs = play(params, a.players, a.matches, a.samples, key, a.phase,
                                          infer, a.z, a.margin / POINTS, a.temperature, a.formats,
                                          a.sampler, a.particles, a.sample_rollouts, a.rival_tilt,
-                                         a.oracle, a.infer_style)
+                                         a.oracle, a.infer_style, a.rival_tilts)
         text = report_play(diff, name, a.players, a.matches, a.samples, a.phase, infer, a.z,
                            a.margin / POINTS, changed, wins, recs, a.sampler, a.particles,
                            a.sample_rollouts)
-        if a.rival_tilt:
+        if a.rival_tilts is not None:
+            text = text.replace("\n", " — rivales con estilos " + ", ".join(f"{t:+g}" for t in a.rival_tilts)
+                                + " en el canto" + (" (PIMC los conoce)" if a.oracle else
+                                                    " (PIMC los infiere)" if a.infer_style else
+                                                    " (PIMC no los sabe)") + "\n", 1)
+        elif a.rival_tilt:
             text = text.replace("\n", f" — rivales con estilo {a.rival_tilt:+g} en el canto"
                                 + (" (PIMC lo conoce)" if a.oracle else " (PIMC lo infiere)" if a.infer_style
                    else " (PIMC no lo sabe)") + "\n", 1)
     if a.mode == "play" and a.infer_style:
-            est = changed[3].ravel()
-            text += (f"\nEstilo estimado de los rivales al final de cada partida (tilt medio de la "
-                     f"posterior): {est.mean():+.2f} ± {est.std():.2f} (real: {a.rival_tilt:+g}).\n")
+            real = a.rival_tilts or [a.rival_tilt] * (a.players - 1)
+            text += "\nEstilo estimado de cada rival al final de cada partida (tilt medio de la posterior):\n"
+            for k in range(a.players - 1):
+                est = changed[3 + k].ravel()
+                text += f"- el {k + 1}.º después del asiento: {est.mean():+.2f} ± {est.std():.2f} (real: {real[k]:+g})\n"
     text += f"\n({time.perf_counter() - t0:.0f} s)\n"
     print(text)
     if a.out:
