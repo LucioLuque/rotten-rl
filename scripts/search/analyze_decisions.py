@@ -35,12 +35,15 @@ from rotten_rl.jax_engine import game as jg  # noqa: E402
 from rotten_rl.jax_engine.ppo import from_torch_state_dict, match_length  # noqa: E402
 from rotten_rl.search import particles as pf  # noqa: E402
 from rotten_rl.search import pimc  # noqa: E402
-from rotten_rl.search.policy import greedy_action, styled  # noqa: E402
+from rotten_rl.search.policy import greedy_action, logits, styled  # noqa: E402
 from rotten_rl.search.rollout import action_outcome  # noqa: E402
 from rotten_rl.tournament_report import policy_file  # noqa: E402
 
 CHUNK_STATES = 2 ** 19                # rollout states per chunk of matches in play mode (memory)
 POINTS = jg.ROUND_SCORE_NORM          # relative round reward * 24 = points over the rivals' mean
+
+
+STYLE_GRID = (-6.0, -3.0, 0.0, 2.0, 4.0)     # the styles infer_style weighs (policy.Styled tilts)
 
 
 def greedy(params, state):
@@ -84,7 +87,7 @@ def analyze(params, n, matches, samples, key, formats=False):
 
 def play(params, n, matches, samples, key, phase="all", infer="none", z=None, margin=0.0,
          temperature=1.0, formats=False, sampler="rejection", num_particles=0,
-         sample_rollouts=False, rival_tilt=0.0, oracle=False):
+         sample_rollouts=False, rival_tilt=0.0, oracle=False, infer_style=False):
     """PIMC in seat `seat`, the agent elsewhere, against the agent everywhere, on the same deals.
     Returns (float[n, B]: (PIMC's match points over the rivals' mean) - (the agent's, same seat),
     float[n, B]: share of PIMC's decisions that differ from the network's, and float[2, n, B]: the
@@ -96,7 +99,11 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
     simulates its particles next to the `samples` fresh deals.
     rival_tilt: every seat but the one measured plays with its bids shifted by this (policy.Styled;
     stage H): the real rivals, for PIMC and for the network alone. oracle: PIMC knows it (its
-    likelihoods and rollouts use the rivals' style); otherwise it assumes they play like the network."""
+    likelihoods and rollouts use the rivals' style); otherwise it assumes they play like the network.
+    infer_style: PIMC infers each rival's style during the match (STYLE_GRID, uniform prior): when a
+    round closes every hand is known (all cards were played), so each bid of the round gives the exact
+    likelihood of every style, P(bid | that hand, tilt), added to that rival's log posterior; PIMC
+    plays with each rival's posterior mean tilt."""
     T = match_length(n, formats)
 
     def world(seat):
@@ -138,14 +145,31 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
         r, end = action_outcome(world(seat), state, a, k)
         return r[seat] * POINTS, end.scores[seat] - state.scores[seat] >= 10
 
+    grid = jnp.asarray(STYLE_GRID, jnp.float32)
+    K = grid.shape[0]
+
+    def model_now(seat, slp):
+        """PIMC's model at this decision: the network, the oracle, or the inferred styles."""
+        if not infer_style:
+            return model(seat)
+        mean = (jax.nn.softmax(slp, axis=1) * grid[None, :]).sum(axis=1)
+        return styled(params, jnp.where(jnp.arange(n) == seat, 0.0, mean))
+
+    def bid_loglik(state, b):
+        """float[K]: log P(the current player's bid b | its real hand, each style)."""
+        q = state.current
+        return jax.vmap(lambda t: jax.nn.log_softmax(
+            logits(styled(params, jnp.full((n,), t)), state, q))[b])(grid)
+
     def run_pimc(k_deal, k_run, seat):
         def one_step(carry, k):
-            state, parts = carry
+            state, parts, slp, pend = carry
+            m = model_now(seat, slp)
             a = greedy(world(seat), state)
             mine = {"all": True, "play": state.phase == jg.PLAYING,
                     "bid": state.phase == jg.BIDDING}[phase]
             use = (state.current == seat) & mine & ~jg.is_terminal(state)
-            pa, ess, imp = pimc_act(model(seat), state, k, parts)
+            pa, ess, imp = pimc_act(m, state, k, parts)
             b = jnp.where(use, pa, a)
             ch = use & (b != a)
             # Each change, judged with the real hands (the rest of the round by the network).
@@ -161,17 +185,27 @@ def play(params, n, matches, samples, key, phase="all", infer="none", z=None, ma
             rec["bid_changed"] = (ch & (state.phase == jg.BIDDING)
                                   & (jnp.arange(jg.MAX_ROUNDS) == state.round_ptr))
             if use_particles:
-                parts = pf.track(model(seat), parts, state, b, new, seat, jax.random.fold_in(k, 11),
+                parts = pf.track(m, parts, state, b, new, seat, jax.random.fold_in(k, 11),
                                  temperature)
-            return (new, parts), (r[seat], use, ess, imp, rec)
+            if infer_style:
+                rival_bid = ((state.phase == jg.BIDDING) & (state.current != seat)
+                             & ~jg.is_terminal(state))
+                pend = pend.at[state.current].add(jnp.where(rival_bid, bid_loglik(state, b), 0.0))
+                closed = (new.round_ptr != state.round_ptr) | jg.is_terminal(new)
+                slp = jnp.where(closed, slp + pend, slp)
+                pend = jnp.where(closed, 0.0, pend)
+            return (new, parts, slp, pend), (r[seat], use, ess, imp, rec)
         s = new_match(k_deal, n, formats)
         parts = (pf.init(jax.random.fold_in(k_run, seat), s, seat, num_particles)
                  if use_particles else None)
-        (end, _), (r, used, ess, imp, rec) = jax.lax.scan(one_step, (s, parts),
-                                                          jax.random.split(k_run, T))
+        zeros = jnp.zeros((n, K), jnp.float32)
+        (end, _, slp, _), (r, used, ess, imp, rec) = jax.lax.scan(
+            one_step, (s, parts, zeros, zeros), jax.random.split(k_run, T))
         nu = jnp.maximum(used.sum(), 1)
+        mean = (jax.nn.softmax(slp, axis=1) * grid[None, :]).sum(axis=1)
+        est = jnp.where(jnp.arange(n) == seat, 0.0, mean).sum() / (n - 1)    # rivals' mean tilt at the end
         stats = jnp.stack([rec["changed"].sum() / nu, jnp.where(used, ess, 0.0).sum() / nu,
-                           jnp.where(used, imp, 0.0).sum() / nu])
+                           jnp.where(used, imp, 0.0).sum() / nu, est])
         return r.sum() * POINTS, stats, win(end, seat), rec
 
     def run_net(k_deal, seat):
@@ -406,6 +440,8 @@ def main():
                         "added to their bid logits; +4 bids ~35 %% more, -6 ~30 %% less)")
     p.add_argument("--oracle", action="store_true",
                    help="play mode: PIMC knows the rivals' style (otherwise it assumes the network)")
+    p.add_argument("--infer_style", action="store_true",
+                   help="play mode: PIMC infers each rival's bid style during the match (STYLE_GRID)")
     p.add_argument("--sample_rollouts", action="store_true",
                    help="in PIMC's simulations every player samples from the network's softmax "
                         "instead of playing its most probable action")
@@ -434,13 +470,18 @@ def main():
         diff, changed, wins, recs = play(params, a.players, a.matches, a.samples, key, a.phase,
                                          infer, a.z, a.margin / POINTS, a.temperature, a.formats,
                                          a.sampler, a.particles, a.sample_rollouts, a.rival_tilt,
-                                         a.oracle)
+                                         a.oracle, a.infer_style)
         text = report_play(diff, name, a.players, a.matches, a.samples, a.phase, infer, a.z,
                            a.margin / POINTS, changed, wins, recs, a.sampler, a.particles,
                            a.sample_rollouts)
         if a.rival_tilt:
             text = text.replace("\n", f" — rivales con estilo {a.rival_tilt:+g} en el canto"
-                                + (" (PIMC lo conoce)" if a.oracle else " (PIMC no lo sabe)") + "\n", 1)
+                                + (" (PIMC lo conoce)" if a.oracle else " (PIMC lo infiere)" if a.infer_style
+                   else " (PIMC no lo sabe)") + "\n", 1)
+    if a.mode == "play" and a.infer_style:
+            est = changed[3].ravel()
+            text += (f"\nEstilo estimado de los rivales al final de cada partida (tilt medio de la "
+                     f"posterior): {est.mean():+.2f} ± {est.std():.2f} (real: {a.rival_tilt:+g}).\n")
     text += f"\n({time.perf_counter() - t0:.0f} s)\n"
     print(text)
     if a.out:
