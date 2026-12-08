@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 8/12/2026 06:45.
+Actualizado: 8/12/2026 16:00.
 
 ## Dónde estamos
 
@@ -45,7 +45,11 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Qué corre
 
-- **Nada.** `queue53` terminó el 8/12 a las 06:35 (reporte: `docs/reportes/2026-12-07.md`). VPN apagada.
+- **`queue54` en la -14 desde las 15:54 del 8/12** (`docs/styles/queue54.txt`): la inferencia de
+  estilos, completa. `h3dni` (rivales conservadores), `h3c0`/`h3c0i` (control: rivales como la red),
+  `h3mx`/`h3mxi`/`h3mxo` (mesa mezclada: un rival +4 y otro −6; no lo sabe / lo infiere / lo conoce),
+  todas de 3 jugadores, 256 partidas, ~1 h 15 min; y `h7upi` (7 jugadores, ~2 h 15 min). Termina ~01:00.
+  Corre desde `~/scratch/rr-sync`. Vigilante y respaldo activos; VPN prendida.
 
 ## Pendiente de mí (Lucio)
 
