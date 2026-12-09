@@ -123,8 +123,14 @@ la observación con datos derivados y orden de la ronda no aportó (`docs/observ
 **I. Explicabilidad**: hecha el 6 y 7/12 (`docs/explain/README.md`), salvo probarla jugando (pendiente
 mío).
 
-**H. Estilo de cada rival**: empieza el 7/12 (`docs/styles/README.md`) con estilos de canto en el motor
-JAX y una primera medición: cuánto ganaría PIMC si conociera el estilo de los rivales (`queue53`).
+**H. Estilo de cada rival**: empieza el 7/12 (`docs/styles/README.md`). **Pausada el 9/12** (decidido
+por mí): con 3 jugadores, inferir el estilo de canto de los rivales durante la partida recupera del 65 al
+90 % de lo que vale conocerlo (de ~+3 a ~+5 a +6 puntos por partida); con 7 no sirve, y ni siquiera
+conocerlo de antemano ayuda, así que no vale seguir afinándola para 7. Queda abierto: buscar algo que sí
+funcione con 7 (otros estilos que no sean solo cantar más o menos, o que no dependan de los cantos), y
+medirla con partidas de personas cuando las haya. Lo que sigue cuando vuelva: entrenar con la búsqueda
+(la red aprende de las jugadas de PIMC; idea de arriba), que apunta a lo que le falta a la red sola
+(no se arma idea de las manos ajenas) y debería ayudar también con 7.
 
 ## Plan desde el 9/11/2026: de ganar rondas a ganar partidas
 

@@ -4,11 +4,12 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 9/12/2026 02:00.
+Actualizado: 9/12/2026 10:00.
 
 ## Dónde estamos
 
-- **Etapa H del plan: estilo de cada rival**, desde el 7/12 (`docs/styles/README.md`). La I
+- **En pausa desde el 9/12**, por decisión mía (poco crédito de Claude esa semana). Lo último: la etapa H
+  (estilo de cada rival, `docs/styles/README.md`), **pausada**: sirve con 3 jugadores y no con 7. La I
   (explicabilidad) está hecha salvo mi prueba jugando; la G terminó el 6/12. Las etapas, en `docs/plan.md`.
 - **Diseño de la I** (`docs/plan.md`): sirve sin PIMC (explica la red sola) y usa PIMC si está; si lo
   complementa o lo reemplaza, se decide al verlo andando.
@@ -64,10 +65,9 @@ desde el servidor (las redes no están en git: `checkpoints/` y `value.npz` se i
 
 ## Próximos pasos
 
-1. **Etapa H** (`docs/styles/README.md`). Con 3 jugadores, PIMC infiere el estilo de canto de cada rival
-   durante la partida y recupera del 65 al 90 % de lo que vale conocerlo (arriesgados, conservadores y
-   mesa mezclada: de ~+3 a +5,1 a +6,4 puntos por partida); con rivales como la red no empeora nada. Con
-   7 jugadores no sirve. Sigue: llevarlo a `play.py` y medirlo con partidas de personas.
+1. **Al volver: entrenar con la búsqueda** (la red aprende de las jugadas de PIMC; `docs/plan.md`). La
+   etapa H queda pausada: con 3 jugadores la inferencia de estilos funciona (`--infer_style`), con 7 no;
+   pendiente pensar algo que sirva con 7.
 2. **Etapa I** (`docs/explain/README.md`). Hecho: explicaciones por decisión (`rotten_rl/explain/`,
    `play.py --explain`), medidas (calibradas; el motivo, lo menos firme), el crítico de la red, y el 7/12
    los niveles 3 y 4 y el canto en reglas: la red calcula su fuerza en triunfos y si va a cumplir, no se

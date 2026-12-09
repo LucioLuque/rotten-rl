@@ -1,5 +1,7 @@
 # Estilos de los rivales (etapa H)
 
+**Pausada el 9/12/2026**: sirve con 3 jugadores, no con 7 (ni con el oráculo). Ver `docs/plan.md`.
+
 Identificar el estilo de cada rival y usarlo al jugar (`docs/plan.md`, etapa H; idea anotada: "un modelo
 de cada rival dentro de PIMC"). Hoy PIMC supone que todos juegan como la red, al pesar los repartos y al
 simular. Si un rival canta más alto o más bajo que la red, sus cantos dicen otra cosa de su mano.
