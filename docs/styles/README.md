@@ -61,9 +61,33 @@ Con 3 jugadores y rivales arriesgados (`h3upi`, mismos repartos que `h3up` y `h3
 **La inferencia recupera dos tercios de lo que vale conocer el estilo** (+1,9 de +3,0), y al final de
 cada partida estima +3,72 ± 0,32 (real +4).
 
-Pasos siguientes: inferencia con rivales conservadores (`h3dni`) y con 7 jugadores; rivales que juegan
-como la red (que inferir no empeore nada); rivales de estilos distintos en la misma mesa; y después
-llevarlo a `play.py` y probarlo contra perfiles y personas.
+## Tercer paso: la inferencia, completa (8/12, `queue54`)
+
+Puntos por partida de PIMC sobre la red sola en ese asiento (3 jugadores, 256 partidas, mismos repartos en
+cada fila; win rate de PIMC, y de la red sola entre paréntesis):
+
+| rivales | PIMC no lo sabe | **lo infiere** | lo conoce |
+|---|---|---|---|
+| arriesgados (+4) | +3,18, 40,6 % (33,6 %) | **+5,12, 42,6 %** | +6,16, 43,2 % |
+| conservadores (−6) | +3,02, 43,9 % (40,5 %) | **+6,43, 46,5 %** | +6,79, 47,1 % |
+| mezclados (uno +4, otro −6) | +3,06, 42,7 % (40,4 %) | **+5,12, 46,7 %** | +5,96, 47,5 % |
+| como la red (control) | +3,67, 38,9 % (33,3 %) | **+3,83, 39,3 %** | — |
+
+(Errores: ±0,5 a ±0,7 puntos, ±1,5 % de win rate.)
+
+- **La inferencia recupera del 65 al 90 % de lo que vale conocer el estilo**, y con la mesa mezclada
+  distingue a cada rival (estima +3,75 y −5,59 con +4 y −6 reales).
+- **Con rivales como la red no empeora nada** (estima −0,04 y −0,06, real 0).
+- Solo mira el canto contra lo que correspondía cantar con esa mano y en esa situación (posición, cantos
+  anteriores); no usa cuántas bazas ganó (la suerte de la ronda no cuenta).
+- **Con 7 jugadores no sirve**: no sabiendo +1,82, infiriendo +1,46, conociéndolo +1,95 (±0,35; 128
+  partidas). Con 7 estima +3,2 en vez de +4 (el estilo cambia pocos cantos: hay menos evidencia).
+- Límite: los estilos son "la red con el canto corrido" (cinco valores). Una persona puede tener un
+  estilo que no sea solo cantar más o menos; eso se ve con partidas de personas.
+
+Pasos siguientes: llevar la inferencia a `play.py` (PIMC lee el estilo de cada jugador real, con los
+cantos de cada ronda al cerrarla) y medirla con partidas de personas; ver de 4 a 6 jugadores dónde deja
+de servir.
 
 Ideas anteriores: inferir el estilo de cada rival con sus cantos (la misma cuenta del filtro de
 partículas, acumulada en toda la partida), probarlo contra estos rivales y después contra perfiles y
