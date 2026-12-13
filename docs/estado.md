@@ -4,12 +4,13 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 9/12/2026 10:00.
+Actualizado: 13/12/2026 11:00.
 
 ## Dónde estamos
 
-- **En pausa desde el 9/12**, por decisión mía (poco crédito de Claude esa semana). Lo último: la etapa H
-  (estilo de cada rival, `docs/styles/README.md`), **pausada**: sirve con 3 jugadores y no con 7. La I
+- **Entrenar con la búsqueda**, desde el 13/12 (`docs/search_train/README.md`): la red aprende de las
+  decisiones de PIMC. Antes, la etapa H (estilo de cada rival, `docs/styles/README.md`) quedó **pausada**:
+  sirve con 3 jugadores y no con 7. La I
   (explicabilidad) está hecha salvo mi prueba jugando; la G terminó el 6/12. Las etapas, en `docs/plan.md`.
 - **Diseño de la I** (`docs/plan.md`): sirve sin PIMC (explica la red sola) y usa PIMC si está; si lo
   complementa o lo reemplaza, se decide al verlo andando.
@@ -46,7 +47,10 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Qué corre
 
-- **Nada.** `queue54` terminó el 9/12 a las 01:43 (reporte: `docs/reportes/2026-12-08.md`). VPN apagada.
+- **`queue55` en la -14 desde las 10:58 del 13/12** (`docs/search_train/queue55.txt`): piloto de entrenar
+  con la búsqueda. Con 3 jugadores: datos de PIMC (~3 h), dos ajustes de la red (`d30_w1`, `d30_w4`) y
+  torneo contra la red original; lo mismo con 7 (`d72_w1`, `d72_w4`). Vigilante y respaldo activos; VPN
+  prendida. La -14 volvió a tener internet.
 
 ## Pendiente de mí (Lucio)
 
@@ -65,7 +69,8 @@ desde el servidor (las redes no están en git: `checkpoints/` y `value.npz` se i
 
 ## Próximos pasos
 
-1. **Al volver: entrenar con la búsqueda** (la red aprende de las jugadas de PIMC; `docs/plan.md`). La
+1. **Entrenar con la búsqueda** (`docs/search_train/README.md`): según el piloto (`queue55`), escalar o
+   descartar. La
    etapa H queda pausada: con 3 jugadores la inferencia de estilos funciona (`--infer_style`), con 7 no;
    pendiente pensar algo que sirva con 7.
 2. **Etapa I** (`docs/explain/README.md`). Hecho: explicaciones por decisión (`rotten_rl/explain/`,
