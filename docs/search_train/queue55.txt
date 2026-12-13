@@ -1,0 +1,13 @@
+# Entrenar con la búsqueda, piloto (13/12; docs/search_train/): ¿la red aprende las correcciones de PIMC y mejora sola?
+# 3 jugadores: ~1200 partidas de la red contra sí misma con PIMC (1024 repartos) en cada decisión (~3 h).
+s3gen --script scripts/search_train/generate.py --run ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703 --players 3 --matches 1200 --samples 1024 --out ~/scratch/search_train/data_3p_a.npz
+# La red aprende a elegir lo de PIMC: todas las decisiones igual, o las cambiadas por PIMC con peso 4.
+s3d1 --script scripts/search_train/distill.py --run ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703 --data ~/scratch/search_train/data_3p_a.npz --out ~/scratch/runs/d30_w1
+s3d4 --script scripts/search_train/distill.py --run ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703 --data ~/scratch/search_train/data_3p_a.npz --changed_weight 4 --out ~/scratch/runs/d30_w4
+# La red nueva sola contra la vieja sola (mismos repartos, 4000 por par).
+s3t --script scripts/jax_engine/tournament.py --formats --deals 4000 --players 3 --agents ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703,~/scratch/runs/d30_w1,~/scratch/runs/d30_w4 --out ~/scratch/search_train/torneo_3p.md
+# 7 jugadores: lo mismo, con la temperatura de su receta (~3 h de datos).
+s7gen --script scripts/search_train/generate.py --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --players 7 --matches 260 --samples 1024 --out ~/scratch/search_train/data_7p_a.npz
+s7d1 --script scripts/search_train/distill.py --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --data ~/scratch/search_train/data_7p_a.npz --out ~/scratch/runs/d72_w1
+s7d4 --script scripts/search_train/distill.py --run ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500 --data ~/scratch/search_train/data_7p_a.npz --changed_weight 4 --out ~/scratch/runs/d72_w4
+s7t --script scripts/jax_engine/tournament.py --formats --deals 4000 --players 7 --agents ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500,~/scratch/runs/d72_w1,~/scratch/runs/d72_w4 --out ~/scratch/search_train/torneo_7p.md
