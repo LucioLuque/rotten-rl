@@ -13,3 +13,7 @@ s7d4 --script scripts/search_train/distill.py --run ~/scratch/runs/w72_jaxppo7p_
 s7t --script scripts/jax_engine/tournament.py --formats --deals 4000 --players 7 --agents ~/scratch/runs/w72_jaxppo7p_formats_h256_24M_s0_20261126-132500,~/scratch/runs/d72w1_distill,~/scratch/runs/d72w4_distill --out ~/scratch/search_train/torneo_7p.md
 # Repetido: el primer torneo falló porque d30_w1 y d30_w4 tenían el mismo nombre.
 s3t2 --script scripts/jax_engine/tournament.py --formats --deals 4000 --players 3 --agents ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703,~/scratch/runs/d30w1_distill,~/scratch/runs/d30w4_distill --out ~/scratch/search_train/torneo_3p.md
+# 13/12 a la noche: solo las correcciones seguras de PIMC (gain >= 2 o 3 errores estándar); el resto, "dejá lo tuyo".
+s3dz2 --script scripts/search_train/distill.py --run ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703 --data ~/scratch/search_train/data_3p_a.npz --min_z 2 --out ~/scratch/runs/d30z2_distill
+s3dz3 --script scripts/search_train/distill.py --run ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703 --data ~/scratch/search_train/data_3p_a.npz --min_z 3 --out ~/scratch/runs/d30z3_distill
+s3t3 --script scripts/jax_engine/tournament.py --formats --deals 4000 --players 3 --agents ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703,~/scratch/runs/d30w1_distill,~/scratch/runs/d30z2_distill,~/scratch/runs/d30z3_distill --out ~/scratch/search_train/torneo_3p_z.md

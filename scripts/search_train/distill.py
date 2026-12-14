@@ -45,6 +45,9 @@ def main():
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--changed_weight", type=float, default=1.0,
                    help="weight of the decisions where PIMC changed the network's action")
+    p.add_argument("--min_z", type=float, default=0.0,
+                   help="only PIMC's changes whose gain is at least this many standard errors count "
+                        "as changes; the others keep the network's action as the target")
     p.add_argument("--val", type=float, default=0.1, help="share of matches held out")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--runs_dir", default=None, help="ignored (run_queue passes it)")
@@ -57,11 +60,14 @@ def main():
     offset, parts = 0, []
     for z in files:                            # matches numbered apart in each file
         parts.append(dict(obs=z["obs"], legal=z["legal"], net=z["net"], pimc=z["pimc"],
-                          match=z["match"] + offset))
+                          gain=z["gain"], se=z["se"], match=z["match"] + offset))
         offset += int(z["match"].max()) + 1
     d = {k: np.concatenate([q[k] for q in parts]) for k in parts[0]}
     size = params[0][0].shape[0]
     obs = d["obs"][:, :size]
+    if a.min_z > 0:                            # PIMC's doubtful changes: keep the network's action
+        sure = d["gain"] >= a.min_z * np.maximum(d["se"], 1e-9)
+        d["pimc"] = np.where((d["net"] != d["pimc"]) & ~sure, d["net"], d["pimc"])
     changed = d["net"] != d["pimc"]
     val = d["match"] >= int((1 - a.val) * offset)
     weight = np.where(changed, a.changed_weight, 1.0).astype(np.float32)
@@ -128,7 +134,7 @@ def main():
     with open(os.path.join(out, "config.json")) as f:
         config = json.load(f)
     config.update(distilled_from=name, distill_data=a.data, distill_lr=a.lr, distill_epochs=a.epochs,
-                  distill_changed_weight=a.changed_weight)
+                  distill_changed_weight=a.changed_weight, distill_min_z=a.min_z)
     with open(os.path.join(out, "config.json"), "w") as f:
         json.dump(config, f, indent=2)
     torch.save(to_torch_state_dict(params), os.path.join(out, "checkpoints", "policy_ep1.pt"))
