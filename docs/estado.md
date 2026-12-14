@@ -4,7 +4,7 @@
 La historia está en `docs/reportes/` (una noche por archivo) y en `docs/historia.md` (el estado.md
 viejo, hasta el 2/12/2026). El plan, en `docs/plan.md`.
 
-Actualizado: 13/12/2026 11:00.
+Actualizado: 13/12/2026 23:00.
 
 ## Dónde estamos
 
@@ -47,10 +47,7 @@ simulaciones, temperatura 8, y con 2 jugadores suavizar o usar partículas.
 
 ## Qué corre
 
-- **`queue55` en la -14 desde las 10:58 del 13/12** (`docs/search_train/queue55.txt`): piloto de entrenar
-  con la búsqueda. Con 3 jugadores: datos de PIMC (~3 h), dos ajustes de la red (`d30_w1`, `d30_w4`) y
-  torneo contra la red original; lo mismo con 7 (`d72_w1`, `d72_w4`). Vigilante y respaldo activos; VPN
-  prendida. La -14 volvió a tener internet.
+- **Nada.** El piloto de entrenar con la búsqueda terminó el 13/12 a las 22:49 (reporte: `docs/reportes/2026-12-13.md`). VPN apagada.
 
 ## Pendiente de mí (Lucio)
 
@@ -69,8 +66,10 @@ desde el servidor (las redes no están en git: `checkpoints/` y `value.npz` se i
 
 ## Próximos pasos
 
-1. **Entrenar con la búsqueda** (`docs/search_train/README.md`): según el piloto (`queue55`), escalar o
-   descartar. La
+1. **Entrenar con la búsqueda** (`docs/search_train/README.md`): el piloto dio negativo. Copiar las
+   jugadas de PIMC con aprendizaje supervisado empeora a la red (−0,08 a −0,86 por partida con 3
+   jugadores; igual con 7), y el control muestra que es el ajuste en sí. Opciones si se sigue: PIMC dentro
+   de PPO, o PIMC para el crítico. Decidir con Lucio. La
    etapa H queda pausada: con 3 jugadores la inferencia de estilos funciona (`--infer_style`), con 7 no;
    pendiente pensar algo que sirva con 7.
 2. **Etapa I** (`docs/explain/README.md`). Hecho: explicaciones por decisión (`rotten_rl/explain/`,
