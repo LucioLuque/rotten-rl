@@ -17,3 +17,8 @@ s3t2 --script scripts/jax_engine/tournament.py --formats --deals 4000 --players 
 s3dz2 --script scripts/search_train/distill.py --run ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703 --data ~/scratch/search_train/data_3p_a.npz --min_z 2 --out ~/scratch/runs/d30z2_distill
 s3dz3 --script scripts/search_train/distill.py --run ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703 --data ~/scratch/search_train/data_3p_a.npz --min_z 3 --out ~/scratch/runs/d30z3_distill
 s3t3 --script scripts/jax_engine/tournament.py --formats --deals 4000 --players 3 --agents ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703,~/scratch/runs/d30w1_distill,~/scratch/runs/d30z2_distill,~/scratch/runs/d30z3_distill --out ~/scratch/search_train/torneo_3p_z.md
+# 13/12 22:50: todas las variantes pierden ~0,25 con cualquier cantidad de correcciones. ¿Es el ajuste en sí?
+# Control: la red aprende solo sus propias jugadas. Y el ajuste suave: correcciones seguras con lr 10 veces menor.
+s3dself --script scripts/search_train/distill.py --run ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703 --data ~/scratch/search_train/data_3p_a.npz --min_z 1000 --out ~/scratch/runs/d30self_distill
+s3dlr --script scripts/search_train/distill.py --run ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703 --data ~/scratch/search_train/data_3p_a.npz --min_z 2 --lr 1e-5 --out ~/scratch/runs/d30lr_distill
+s3t4 --script scripts/jax_engine/tournament.py --formats --deals 4000 --players 3 --agents ~/scratch/runs/w30_jaxppo3p_formats_h256_24M_s0_20261126-194703,~/scratch/runs/d30self_distill,~/scratch/runs/d30lr_distill,~/scratch/runs/d30z2_distill --out ~/scratch/search_train/torneo_3p_ctrl.md
