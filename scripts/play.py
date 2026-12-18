@@ -151,7 +151,8 @@ class PodridaApp:
         except Exception as exc:
             raise SystemExit(f"--pimc necesita una red como rival, no {rival!r} ({exc})") from exc
         self.renderer.splash("Preparando PIMC: la primera vez compila, puede tardar un minuto…")
-        agent = PimcAgent(params, self.pyspiel_game, samples=args.pimc_samples)
+        agent = PimcAgent(params, self.pyspiel_game, samples=args.pimc_samples,
+                          num_particles=args.pimc_particles)
         agent.warm_up(rng)
         return agent
 
@@ -537,6 +538,9 @@ def parse_args(argv=None):
     p.add_argument("--pimc_samples", type=int, default=None,
                    help="deals per decision for --pimc (fewer is faster on a CPU; on a slow one, "
                         "e.g. a Raspberry Pi, try 1024 with 2 or 3 players)")
+    p.add_argument("--pimc_particles", type=int, default=None,
+                   help="particles per decision for --pimc with 5 to 7 players (default 512; fewer is "
+                        "faster, e.g. 128 with --pimc_samples 128)")
     p.add_argument("--explain", action="store_true",
                    help="explanations (docs/explain/; needs JAX): E explains the last rival play or "
                         "what the network would do in your turn, M the critical moments of yours")
